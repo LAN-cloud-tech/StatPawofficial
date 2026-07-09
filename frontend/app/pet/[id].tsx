@@ -1,6 +1,6 @@
 import { useState, useCallback } from "react";
 import {
-  View, Text, StyleSheet, ScrollView, Pressable, TextInput, ActivityIndicator, Share,
+  View, Text, StyleSheet, ScrollView, Pressable, TextInput, ActivityIndicator, Share, Modal,
 } from "react-native";
 import { useLocalSearchParams, useRouter, useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -9,8 +9,9 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { LineChart } from "react-native-gifted-charts";
 import { api } from "@/src/api";
+import { usePhotoPicker } from "@/src/usePhotoPicker";
 import { colors, font, fontSize, spacing, radius, shadow } from "@/src/theme";
-import { Pet } from "@/src/petlib";
+import { Pet, timeAgo } from "@/src/petlib";
 
 const TABS = ["Health", "Meds", "Vet", "Training"];
 const SPECIES_IMG: Record<string, string> = {
@@ -22,13 +23,17 @@ export default function PetDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { pick } = usePhotoPicker();
   const [pet, setPet] = useState<Pet | null>(null);
   const [tab, setTab] = useState("Health");
   const [weights, setWeights] = useState<any[]>([]);
   const [meds, setMeds] = useState<any[]>([]);
   const [appts, setAppts] = useState<any[]>([]);
   const [training, setTraining] = useState<any[]>([]);
+  const [activities, setActivities] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [editOpen, setEditOpen] = useState(false);
+  const [editForm, setEditForm] = useState<any>({});
 
   // inputs
   const [newWeight, setNewWeight] = useState("");
@@ -39,15 +44,47 @@ export default function PetDetail() {
 
   const load = useCallback(async () => {
     try {
-      const [p, w, m, a, t] = await Promise.all([
+      const [p, w, m, a, t, acts] = await Promise.all([
         api.get(`/pets/${id}`), api.get(`/weights/${id}`), api.get(`/medications/${id}`),
-        api.get(`/appointments/${id}`), api.get(`/training/${id}`),
+        api.get(`/appointments/${id}`), api.get(`/training/${id}`), api.get(`/activities/${id}`),
       ]);
-      setPet(p); setWeights(w); setMeds(m); setAppts(a); setTraining(t);
+      setPet(p); setWeights(w); setMeds(m); setAppts(a); setTraining(t); setActivities(acts);
     } finally { setLoading(false); }
   }, [id]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  const changePhoto = async () => {
+    const uri = await pick();
+    if (uri) {
+      setPet((p) => (p ? { ...p, photo: uri } : p));
+      await api.put(`/pets/${id}`, { photo: uri });
+    }
+  };
+
+  const openEdit = () => {
+    if (!pet) return;
+    setEditForm({
+      breed: pet.breed || "", age: pet.age?.toString() || "", gender: pet.gender || "",
+      microchip: pet.microchip || "", allergies: pet.allergies || "",
+      insurance_provider: pet.insurance_provider || "", emergency_contact: pet.emergency_contact || "",
+      emergency_phone: pet.emergency_phone || "",
+    });
+    setEditOpen(true);
+  };
+
+  const saveEdit = async () => {
+    const payload: any = {
+      breed: editForm.breed || null, gender: editForm.gender || null,
+      age: editForm.age ? parseFloat(editForm.age) : null,
+      microchip: editForm.microchip || null, allergies: editForm.allergies || null,
+      insurance_provider: editForm.insurance_provider || null,
+      emergency_contact: editForm.emergency_contact || null, emergency_phone: editForm.emergency_phone || null,
+    };
+    const updated = await api.put(`/pets/${id}`, payload);
+    setPet(updated);
+    setEditOpen(false);
+  };
 
   const addWeight = async () => {
     if (!newWeight) return;
@@ -104,6 +141,9 @@ export default function PetDetail() {
           <Pressable testID="export-button" onPress={exportSummary} style={[styles.iconBtn, { top: insets.top + 8, right: spacing.lg }]}>
             <Ionicons name="share-outline" size={22} color={colors.onSurface} />
           </Pressable>
+          <Pressable testID="edit-photo-button" onPress={changePhoto} style={[styles.iconBtn, { top: insets.top + 8, right: spacing.lg + 52 }]}>
+            <Ionicons name="camera-outline" size={22} color={colors.onSurface} />
+          </Pressable>
           <View style={styles.heroText}>
             <Text style={styles.petName}>{pet.name}</Text>
             <View style={styles.chips}>
@@ -120,6 +160,18 @@ export default function PetDetail() {
           <Vital label="Microchip" value={pet.microchip ? "Yes" : "—"} icon="hardware-chip" />
           <Vital label="Meds" value={String(meds.length)} icon="medkit" />
         </View>
+
+        <Pressable testID="edit-info-button" onPress={openEdit} style={styles.editRow}>
+          <Ionicons name="create-outline" size={18} color={colors.brandPrimary} />
+          <Text style={styles.editRowText}>Edit pet info</Text>
+        </Pressable>
+
+        {(pet.allergies || pet.emergency_contact) ? (
+          <View style={styles.infoCard}>
+            {pet.allergies ? <Text style={styles.infoLine}>⚠️ Allergies: <Text style={styles.infoStrong}>{pet.allergies}</Text></Text> : null}
+            {pet.emergency_contact ? <Text style={styles.infoLine}>📞 Emergency: <Text style={styles.infoStrong}>{pet.emergency_contact} {pet.emergency_phone || ""}</Text></Text> : null}
+          </View>
+        ) : null}
 
         {/* Tabs */}
         <View style={styles.tabBar}>
@@ -147,6 +199,21 @@ export default function PetDetail() {
                   <TextInput testID="weight-input" style={styles.inlineInput} value={newWeight} onChangeText={setNewWeight} placeholder="Weight (kg)" placeholderTextColor={colors.onSurfaceTertiary} keyboardType="numeric" />
                   <Pressable testID="add-weight" onPress={addWeight} style={styles.addBtn}><Text style={styles.addBtnText}>Add</Text></Pressable>
                 </View>
+              </View>
+
+              <Text style={styles.sectionTitle}>Recent Activity</Text>
+              <View style={styles.card}>
+                {activities.length === 0 ? (
+                  <Text style={styles.muted}>No activity logged yet. Log care from the Home screen.</Text>
+                ) : (
+                  activities.slice(0, 12).map((a) => (
+                    <View key={a.id} style={styles.timelineItem} testID={`activity-${a.id}`}>
+                      <View style={styles.timelineDot} />
+                      <Text style={styles.timelineText}>{a.activity}</Text>
+                      <Text style={styles.timelineTime}>{timeAgo(a.timestamp)}</Text>
+                    </View>
+                  ))
+                )}
               </View>
             </>
           )}
@@ -225,6 +292,47 @@ export default function PetDetail() {
           </Pressable>
         </View>
       </ScrollView>
+
+      <Modal visible={editOpen} animationType="slide" transparent onRequestClose={() => setEditOpen(false)}>
+        <View style={styles.modalBackdrop}>
+          <View style={[styles.editSheet, { paddingBottom: insets.bottom + spacing.lg }]}>
+            <View style={styles.sheetHandle} />
+            <Text style={styles.sheetTitle}>Edit {pet.name}</Text>
+            <ScrollView style={{ maxHeight: 420 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+              {[
+                { k: "breed", label: "Breed", kb: "default" },
+                { k: "age", label: "Age (years)", kb: "numeric" },
+                { k: "gender", label: "Gender", kb: "default" },
+                { k: "microchip", label: "Microchip ID", kb: "default" },
+                { k: "allergies", label: "Allergies", kb: "default" },
+                { k: "insurance_provider", label: "Insurance Provider", kb: "default" },
+                { k: "emergency_contact", label: "Emergency Contact", kb: "default" },
+                { k: "emergency_phone", label: "Emergency Phone", kb: "phone-pad" },
+              ].map((f) => (
+                <View key={f.k} style={{ marginBottom: spacing.md }}>
+                  <Text style={styles.editLabel}>{f.label}</Text>
+                  <TextInput
+                    testID={`edit-${f.k}`}
+                    style={styles.editInput}
+                    value={editForm[f.k]}
+                    onChangeText={(v) => setEditForm((s: any) => ({ ...s, [f.k]: v }))}
+                    placeholderTextColor={colors.onSurfaceTertiary}
+                    keyboardType={f.kb as any}
+                  />
+                </View>
+              ))}
+            </ScrollView>
+            <View style={styles.sheetActions}>
+              <Pressable testID="cancel-edit" onPress={() => setEditOpen(false)} style={[styles.sheetBtn, styles.sheetBtnGhost]}>
+                <Text style={styles.sheetBtnGhostText}>Cancel</Text>
+              </Pressable>
+              <Pressable testID="save-edit" onPress={saveEdit} style={[styles.sheetBtn, styles.sheetBtnPrimary]}>
+                <Text style={styles.sheetBtnPrimaryText}>Save</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -277,4 +385,25 @@ const styles = StyleSheet.create({
   skillPct: { fontFamily: font.textBold, fontSize: fontSize.base, color: colors.success },
   deleteBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, paddingVertical: spacing.md, marginTop: spacing.sm },
   deleteText: { fontFamily: font.textBold, fontSize: fontSize.base, color: colors.error },
+  editRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, paddingBottom: spacing.md },
+  editRowText: { fontFamily: font.textBold, fontSize: fontSize.base, color: colors.brandPrimary },
+  infoCard: { marginHorizontal: spacing.lg, marginBottom: spacing.md, backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, padding: spacing.md, gap: 4 },
+  infoLine: { fontFamily: font.text, fontSize: fontSize.base, color: colors.onSurfaceSecondary },
+  infoStrong: { fontFamily: font.textBold, color: colors.onSurface },
+  timelineItem: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  timelineDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.brandPrimary },
+  timelineText: { flex: 1, fontFamily: font.textMedium, fontSize: fontSize.base, color: colors.onSurface },
+  timelineTime: { fontFamily: font.text, fontSize: fontSize.sm, color: colors.onSurfaceTertiary },
+  modalBackdrop: { flex: 1, backgroundColor: "rgba(45,42,38,0.4)", justifyContent: "flex-end" },
+  editSheet: { backgroundColor: colors.surface, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, padding: spacing.lg },
+  sheetHandle: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: colors.borderStrong, marginBottom: spacing.md },
+  sheetTitle: { fontFamily: font.display, fontSize: fontSize.xl, color: colors.onSurface, marginBottom: spacing.md },
+  editLabel: { fontFamily: font.textBold, fontSize: fontSize.sm, color: colors.onSurfaceSecondary, marginBottom: spacing.xs },
+  editInput: { backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.md, fontFamily: font.text, fontSize: fontSize.base, color: colors.onSurface },
+  sheetActions: { flexDirection: "row", gap: spacing.md, marginTop: spacing.md },
+  sheetBtn: { flex: 1, paddingVertical: spacing.md, borderRadius: radius.pill, alignItems: "center" },
+  sheetBtnGhost: { backgroundColor: colors.surfaceSecondary },
+  sheetBtnGhostText: { fontFamily: font.textBold, fontSize: fontSize.base, color: colors.onSurfaceSecondary },
+  sheetBtnPrimary: { backgroundColor: colors.brandPrimary },
+  sheetBtnPrimaryText: { fontFamily: font.textBold, fontSize: fontSize.base, color: colors.onBrandPrimary },
 });

@@ -5,8 +5,10 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import { api } from "@/src/api";
 import { useAuth } from "@/src/auth";
+import { usePhotoPicker } from "@/src/usePhotoPicker";
 import { colors, font, fontSize, spacing, radius, shadow } from "@/src/theme";
 import { SPECIES } from "@/src/petlib";
 
@@ -14,12 +16,19 @@ export default function AddPet() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { user } = useAuth();
+  const { pick } = usePhotoPicker();
   const [species, setSpecies] = useState("Dog");
+  const [photo, setPhoto] = useState<string | null>(null);
   const [form, setForm] = useState<any>({ name: "", breed: "", gender: "", age: "", weight: "" });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
   const set = (k: string, v: string) => setForm((f: any) => ({ ...f, [k]: v }));
+
+  const choosePhoto = async () => {
+    const uri = await pick();
+    if (uri) setPhoto(uri);
+  };
 
   const save = async () => {
     if (!form.name.trim()) { setError("Please enter a name"); return; }
@@ -28,6 +37,7 @@ export default function AddPet() {
       await api.post("/pets", {
         name: form.name.trim(),
         species,
+        photo,
         breed: form.breed || null,
         gender: form.gender || null,
         age: form.age ? parseFloat(form.age) : null,
@@ -53,6 +63,17 @@ export default function AddPet() {
       </View>
 
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+        <Pressable testID="pet-photo-picker" onPress={choosePhoto} style={styles.photoPicker}>
+          {photo ? (
+            <Image source={{ uri: photo }} style={styles.photoImg} contentFit="cover" />
+          ) : (
+            <View style={styles.photoPlaceholder}>
+              <Ionicons name="camera" size={28} color={colors.brandPrimary} />
+              <Text style={styles.photoText}>Add Photo</Text>
+            </View>
+          )}
+        </Pressable>
+
         <Text style={styles.label}>Species</Text>
         <View style={styles.speciesGrid}>
           {SPECIES.map((s) => {
@@ -114,6 +135,10 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, paddingBottom: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.border },
   title: { fontFamily: font.display, fontSize: fontSize.xl, color: colors.onSurface },
   label: { fontFamily: font.textBold, fontSize: fontSize.base, color: colors.onSurfaceSecondary, marginBottom: spacing.xs },
+  photoPicker: { alignSelf: "center", marginBottom: spacing.lg },
+  photoImg: { width: 100, height: 100, borderRadius: 50 },
+  photoPlaceholder: { width: 100, height: 100, borderRadius: 50, backgroundColor: colors.brandTertiary, alignItems: "center", justifyContent: "center", gap: 2 },
+  photoText: { fontFamily: font.textMedium, fontSize: fontSize.sm, color: colors.brandPrimary },
   speciesGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: spacing.lg },
   speciesBtn: { width: "22%", aspectRatio: 1, borderRadius: radius.md, backgroundColor: colors.surfaceSecondary, alignItems: "center", justifyContent: "center", gap: 2 },
   speciesActive: { backgroundColor: colors.brandPrimary },

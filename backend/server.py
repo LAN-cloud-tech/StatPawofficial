@@ -475,6 +475,50 @@ async def clear_sparky(user=Depends(get_current_user)):
     return {"ok": True}
 
 
+# ----------------------------- Stats / Gamification -----------------------------
+@api_router.get("/stats")
+async def get_stats(user=Depends(get_current_user)):
+    pets = await db.pets.find({"owner_id": user["user_id"]}, {"id": 1, "_id": 0}).to_list(200)
+    pet_ids = [p["id"] for p in pets]
+    if not pet_ids:
+        return {"streak": 0, "weekly": {}, "totals": {}, "badges": [], "total_activities": 0}
+    logs = await db.activity_logs.find({"pet_id": {"$in": pet_ids}}, {"_id": 0}).to_list(5000)
+    week_ago = now_ms() - 7 * 86400000
+    weekly: Dict[str, int] = {}
+    totals: Dict[str, int] = {}
+    day_set = set()
+    for l in logs:
+        act = l.get("activity", "?")
+        totals[act] = totals.get(act, 0) + 1
+        ts = l.get("timestamp", 0)
+        if ts >= week_ago:
+            weekly[act] = weekly.get(act, 0) + 1
+        day_set.add(datetime.fromtimestamp(ts / 1000, tz=timezone.utc).date().toordinal())
+    # streak: consecutive days ending today/yesterday
+    today = datetime.now(timezone.utc).date().toordinal()
+    streak = 0
+    cursor = today if today in day_set else (today - 1 if (today - 1) in day_set else None)
+    if cursor is not None:
+        while cursor in day_set:
+            streak += 1
+            cursor -= 1
+    fed = totals.get("Feed", 0)
+    walked = totals.get("Walk", 0)
+    total_activities = sum(totals.values())
+    badges = []
+    if len(pet_ids) >= 1:
+        badges.append({"id": "pet-parent", "icon": "🐾", "label": "Pet Parent"})
+    if fed >= 5:
+        badges.append({"id": "well-fed", "icon": "🍽️", "label": "Well Fed"})
+    if walked >= 10:
+        badges.append({"id": "walker", "icon": "🚶", "label": "Walker"})
+    if streak >= 3:
+        badges.append({"id": "on-a-roll", "icon": "🔥", "label": "On a Roll"})
+    if total_activities >= 50:
+        badges.append({"id": "super-carer", "icon": "🌟", "label": "Super Carer"})
+    return {"streak": streak, "weekly": weekly, "totals": totals, "badges": badges, "total_activities": total_activities}
+
+
 # ----------------------------- Explore / Knowledge base -----------------------------
 EXPLORE_GUIDES = [
     {"id": "dog-nutrition", "category": "Dogs", "title": "Complete Dog Nutrition Guide", "premium": False,

@@ -265,6 +265,134 @@ def test_stripe_checkout(free_user):
     assert "payment_status" in sd
 
 
+# ---------------- Bidirectional interaction check ----------------
+def test_interaction_bidirectional_and_unknown():
+    # ordering A: prednisone current, ibuprofen new
+    a = requests.post(f"{API}/medications/check",
+                     json={"current_meds": ["prednisone"], "new_med": "ibuprofen"})
+    assert a.status_code == 200 and a.json()["severity"] == "danger"
+    # ordering B: ibuprofen current, prednisone new (reverse lookup)
+    b = requests.post(f"{API}/medications/check",
+                     json={"current_meds": ["ibuprofen"], "new_med": "prednisone"})
+    assert b.status_code == 200 and b.json()["severity"] == "danger"
+    # unknown combo -> safe
+    u = requests.post(f"{API}/medications/check",
+                     json={"current_meds": ["foobar"], "new_med": "bazqux"})
+    assert u.status_code == 200 and u.json()["severity"] == "safe"
+
+
+# ---------------- Photo & Profile fields on pets ----------------
+def test_pet_photo_and_profile_fields(free_user):
+    uid, tok, h = free_user
+    # cleanup first to start fresh
+    for p in requests.get(f"{API}/pets", headers=h).json():
+        requests.delete(f"{API}/pets/{p['id']}", headers=h)
+    photo_uri = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
+    r = requests.post(f"{API}/pets", headers=h, json={
+        "name": "Photodog", "species": "Dog", "photo": photo_uri,
+        "breed": "Shiba", "age": 3, "gender": "Male",
+        "microchip": "985141001234567", "allergies": "peanuts",
+        "insurance_provider": "PetCo", "emergency_contact": "Jane",
+        "emergency_phone": "555-0100",
+    })
+    assert r.status_code == 200, r.text
+    pet = r.json()
+    pid = pet["id"]
+    assert pet["photo"] == photo_uri
+    assert pet["microchip"] == "985141001234567"
+    assert pet["allergies"] == "peanuts"
+
+    # GET to verify persistence
+    got = requests.get(f"{API}/pets/{pid}", headers=h).json()
+    assert got["photo"] == photo_uri
+    assert got["breed"] == "Shiba"
+    assert got["gender"] == "Male"
+    assert got["insurance_provider"] == "PetCo"
+    assert got["emergency_contact"] == "Jane"
+    assert got["emergency_phone"] == "555-0100"
+
+    # PUT update photo + profile fields
+    new_photo = "data:image/png;base64,AAAA"
+    u = requests.put(f"{API}/pets/{pid}", headers=h, json={
+        "photo": new_photo, "microchip": "999", "allergies": "none",
+        "insurance_provider": "NewIns", "emergency_contact": "Bob",
+        "emergency_phone": "555-0101", "breed": "Akita",
+        "age": 4, "gender": "Female",
+    })
+    assert u.status_code == 200
+    got2 = requests.get(f"{API}/pets/{pid}", headers=h).json()
+    assert got2["photo"] == new_photo
+    assert got2["microchip"] == "999"
+    assert got2["breed"] == "Akita"
+    assert got2["gender"] == "Female"
+    assert got2["age"] == 4
+
+    requests.delete(f"{API}/pets/{pid}", headers=h)
+
+
+# ---------------- Stats / Gamification ----------------
+def test_stats_no_pets_returns_zeros():
+    uid, tok = _seed_user(False)
+    h = {"Authorization": f"Bearer {tok}", "Content-Type": "application/json"}
+    try:
+        r = requests.get(f"{API}/stats", headers=h)
+        assert r.status_code == 200, r.text
+        d = r.json()
+        assert d["streak"] == 0
+        assert d["weekly"] == {}
+        assert d["totals"] == {}
+        assert d["badges"] == []
+        assert d["total_activities"] == 0
+    finally:
+        _cleanup(uid)
+
+
+def test_stats_with_activities_and_badges():
+    uid, tok = _seed_user(False)
+    h = {"Authorization": f"Bearer {tok}", "Content-Type": "application/json"}
+    try:
+        # create pet -> pet-parent badge
+        p = requests.post(f"{API}/pets", headers=h, json={"name": "Statty", "species": "Dog"})
+        pid = p.json()["id"]
+
+        # log activities
+        for _ in range(5):
+            requests.post(f"{API}/activities", headers=h,
+                         json={"pet_id": pid, "activity": "Feed"})
+        for _ in range(2):
+            requests.post(f"{API}/activities", headers=h,
+                         json={"pet_id": pid, "activity": "Walk"})
+
+        r = requests.get(f"{API}/stats", headers=h)
+        assert r.status_code == 200, r.text
+        d = r.json()
+        assert d["total_activities"] >= 7
+        assert d["totals"].get("Feed") == 5
+        assert d["totals"].get("Walk") == 2
+        assert d["weekly"].get("Feed") == 5
+        assert d["streak"] >= 1
+
+        badge_ids = {b["id"] for b in d["badges"]}
+        assert "pet-parent" in badge_ids
+        assert "well-fed" in badge_ids  # Feed>=5
+    finally:
+        _cleanup(uid)
+
+
+# ---------------- Metro bundler regression (expo-image-picker fix) ----------------
+@pytest.mark.parametrize("platform", ["web", "android"])
+def test_metro_bundle_does_not_500(platform):
+    url = ("http://localhost:3000/node_modules/expo-router/entry.bundle"
+           f"?platform={platform}&dev=true&transform.routerRoot=app")
+    r = requests.get(url, timeout=180)
+    assert r.status_code == 200, f"Metro returned {r.status_code}: {r.text[:400]}"
+    body = r.text[:500]
+    assert body.startswith("var __BUNDLE_START_TIME__"), (
+        f"Bundle didn't start with JS marker. First 400 chars: {body[:400]}"
+    )
+    assert "expo-image-picker" not in body or "Unable to resolve" not in r.text[:2000]
+
+
 # ---------------- Logout ----------------
 def test_logout_invalidates(free_user):
     # use separate user so we don't affect earlier tests order

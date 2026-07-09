@@ -10,7 +10,10 @@
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.emergent.pawstatsapp.g12i9a"
+      "bundleIdentifier": "com.emergent.pawstatsapp.g12i9a",
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "Add photos of your pets to their profile"
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -18,7 +21,8 @@
         "backgroundColor": "#000000"
       },
       "edgeToEdgeEnabled": true,
-      "package": "com.emergent.pawstatsapp.g12i9a"
+      "package": "com.emergent.pawstatsapp.g12i9a",
+      "permissions": ["READ_MEDIA_IMAGES"]
     },
     "web": {
       "bundler": "metro",

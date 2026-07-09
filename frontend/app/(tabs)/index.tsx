@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import {
   View, Text, StyleSheet, ScrollView, Pressable, RefreshControl, ActivityIndicator,
 } from "react-native";
@@ -16,7 +16,10 @@ export default function Home() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { user } = useAuth();
+  const scrollRef = useRef<ScrollView>(null);
+  const petPositions = useRef<Record<string, number>>({});
   const [pets, setPets] = useState<Pet[]>([]);
+  const [stats, setStats] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
@@ -24,8 +27,9 @@ export default function Home() {
   const load = useCallback(async () => {
     try {
       setError("");
-      const data = await api.get<Pet[]>("/pets");
+      const [data, s] = await Promise.all([api.get<Pet[]>("/pets"), api.get("/stats").catch(() => null)]);
       setPets(data);
+      setStats(s);
     } catch (e: any) {
       setError(e.message || "Failed to load");
     } finally {
@@ -44,9 +48,16 @@ export default function Home() {
     );
     try {
       await api.post("/activities", { pet_id: pet.id, activity });
+      api.get("/stats").then(setStats).catch(() => {});
     } catch {
       load();
     }
+  };
+
+  const scrollToPet = (petId: string) => {
+    Haptics.selectionAsync();
+    const y = petPositions.current[petId];
+    if (y != null) scrollRef.current?.scrollTo({ y: Math.max(0, y - 12), animated: true });
   };
 
   let overdueCount = 0;
@@ -64,6 +75,7 @@ export default function Home() {
   return (
     <View style={styles.root}>
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={{ paddingTop: insets.top + spacing.md, paddingBottom: 120 }}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={colors.brandPrimary} />
@@ -75,7 +87,12 @@ export default function Home() {
             <Text style={styles.greeting}>Hi {firstName}! 👋</Text>
             <Text style={styles.subGreeting}>Let&apos;s take care of your crew</Text>
           </View>
-          {user?.premium ? (
+          {stats?.streak > 0 ? (
+            <View style={styles.streakBadge} testID="streak-badge">
+              <Text style={{ fontSize: 16 }}>🔥</Text>
+              <Text style={styles.streakText}>{stats.streak}d</Text>
+            </View>
+          ) : user?.premium ? (
             <View style={styles.premiumBadge}>
               <Ionicons name="star" size={12} color={colors.onWarning} />
               <Text style={styles.premiumText}>PREMIUM</Text>
@@ -89,6 +106,31 @@ export default function Home() {
           <StatCard value={overdueCount} label="Overdue" color={overdueCount > 0 ? colors.error : colors.success} highlight={overdueCount > 0} />
           <StatCard value={dueToday} label="Due Soon" color={colors.warning} />
         </View>
+
+        {stats?.badges?.length > 0 && (
+          <View style={styles.badgesRow} testID="badges-row">
+            {stats.badges.map((b: any) => (
+              <View key={b.id} style={styles.badgeChip}>
+                <Text style={{ fontSize: 12 }}>{b.icon}</Text>
+                <Text style={styles.badgeLabel}>{b.label}</Text>
+              </View>
+            ))}
+          </View>
+        )}
+
+        {stats && Object.keys(stats.weekly || {}).length > 0 && (
+          <View style={styles.digest} testID="weekly-digest">
+            <Text style={styles.digestTitle}>This week</Text>
+            <View style={styles.digestRow}>
+              {ACTIVITIES.filter((a) => stats.weekly[a.key]).map((a) => (
+                <View key={a.key} style={styles.digestItem}>
+                  <Text style={{ fontSize: 16 }}>{a.emoji}</Text>
+                  <Text style={styles.digestCount}>{stats.weekly[a.key]}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
 
         {loading ? (
           <View style={styles.center}><ActivityIndicator color={colors.brandPrimary} size="large" /></View>
@@ -110,9 +152,29 @@ export default function Home() {
           </View>
         ) : (
           <View style={{ gap: spacing.lg }}>
+            {pets.length > 1 && (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.petSelector}>
+                {pets.map((p) => (
+                  <Pressable key={p.id} testID={`pet-chip-${p.id}`} onPress={() => scrollToPet(p.id)} style={styles.petChip}>
+                    {p.photo ? (
+                      <Image source={{ uri: p.photo }} style={styles.petChipAvatar} contentFit="cover" />
+                    ) : (
+                      <View style={[styles.petChipAvatar, styles.petAvatarFallback]}>
+                        <Text style={{ fontSize: 20 }}>{speciesEmoji(p.species)}</Text>
+                      </View>
+                    )}
+                    <Text style={styles.petChipName} numberOfLines={1}>{p.name}</Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            )}
             <Text style={styles.sectionTitle}>Your Pets</Text>
             {pets.map((pet) => (
-              <View key={pet.id} style={styles.petCard}>
+              <View
+                key={pet.id}
+                style={styles.petCard}
+                onLayout={(e) => { petPositions.current[pet.id] = e.nativeEvent.layout.y; }}
+              >
                 <Pressable
                   testID={`pet-card-${pet.id}`}
                   style={styles.petHeader}
@@ -200,6 +262,20 @@ const styles = StyleSheet.create({
   subGreeting: { fontFamily: font.text, fontSize: fontSize.base, color: colors.onSurfaceSecondary, marginTop: 2 },
   premiumBadge: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: colors.warning, paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill },
   premiumText: { fontFamily: font.textBold, fontSize: 10, color: colors.onWarning },
+  streakBadge: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "#FFF0E8", paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill },
+  streakText: { fontFamily: font.display, fontSize: fontSize.lg, color: colors.brandPrimary },
+  badgesRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: spacing.md },
+  badgeChip: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: colors.brandTertiary, paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.pill },
+  badgeLabel: { fontFamily: font.textBold, fontSize: fontSize.sm, color: colors.onBrandTertiary },
+  digest: { backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.lg },
+  digestTitle: { fontFamily: font.textBold, fontSize: fontSize.sm, color: colors.onSurfaceTertiary, marginBottom: spacing.sm },
+  digestRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.lg },
+  digestItem: { flexDirection: "row", alignItems: "center", gap: 4 },
+  digestCount: { fontFamily: font.display, fontSize: fontSize.lg, color: colors.onSurface },
+  petSelector: { gap: spacing.md, paddingVertical: spacing.xs },
+  petChip: { alignItems: "center", gap: 4, width: 60 },
+  petChipAvatar: { width: 52, height: 52, borderRadius: 26 },
+  petChipName: { fontFamily: font.textMedium, fontSize: 11, color: colors.onSurfaceSecondary, maxWidth: 60 },
   statsRow: { flexDirection: "row", gap: spacing.sm, marginBottom: spacing.xl },
   statCard: { flex: 1, backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, paddingVertical: spacing.md, alignItems: "center" },
   statValue: { fontFamily: font.display, fontSize: fontSize["2xl"] },
