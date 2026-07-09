@@ -22,6 +22,7 @@ export default function Paywall() {
   const router = useRouter();
   const { refresh } = useAuth();
   const [busy, setBusy] = useState(false);
+  const [paypalBusy, setPaypalBusy] = useState(false);
   const [error, setError] = useState("");
 
   const purchase = async () => {
@@ -41,6 +42,40 @@ export default function Paywall() {
       setError(e.message || "Payment could not start");
     } finally {
       setBusy(false);
+    }
+  };
+
+  const payWithPayPal = async () => {
+    setPaypalBusy(true); setError("");
+    try {
+      const redirectUri =
+        Platform.OS === "web" ? window.location.origin + "/payment-success" : Linking.createURL("payment-success");
+      const { approve_url, order_id } = await api.post<{ approve_url: string; order_id: string }>(
+        "/payments/paypal/create", { redirect_uri: redirectUri }
+      );
+      if (!approve_url) throw new Error("Could not start PayPal checkout");
+      if (Platform.OS === "web") {
+        window.location.href = approve_url;
+        return;
+      }
+      const result = await WebBrowser.openAuthSessionAsync(approve_url, redirectUri);
+      if (result.type === "success" && result.url && !result.url.includes("paypal_cancel")) {
+        const capture = await api.post<{ status: string; premium: boolean }>("/payments/paypal/capture", { order_id });
+        if (capture.premium || capture.status === "COMPLETED") {
+          await refresh();
+          router.replace("/(tabs)");
+          return;
+        }
+        setError("PayPal payment was not completed.");
+      } else if (result.type !== "success") {
+        // user dismissed — try a capture in case it went through, else silently ignore
+        const capture = await api.post<{ status: string; premium: boolean }>("/payments/paypal/capture", { order_id }).catch(() => null);
+        if (capture?.premium) { await refresh(); router.replace("/(tabs)"); }
+      }
+    } catch (e: any) {
+      setError(e.message || "PayPal payment could not start");
+    } finally {
+      setPaypalBusy(false);
     }
   };
 
@@ -87,10 +122,23 @@ export default function Paywall() {
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.md }]}>
-        <Pressable testID="purchase-button" onPress={purchase} disabled={busy} style={styles.cta}>
-          {busy ? <ActivityIndicator color={colors.onBrandPrimary} /> : <Text style={styles.ctaText}>Unlock Premium · $5</Text>}
+        <Pressable testID="purchase-button" onPress={purchase} disabled={busy || paypalBusy} style={styles.cta}>
+          {busy ? <ActivityIndicator color={colors.onBrandPrimary} /> : (
+            <>
+              <Ionicons name="card" size={20} color={colors.onBrandPrimary} />
+              <Text style={styles.ctaText}>Pay with Card · $5</Text>
+            </>
+          )}
         </Pressable>
-        <Text style={styles.note}>One-time payment. Secured by Stripe.</Text>
+        <Pressable testID="paypal-button" onPress={payWithPayPal} disabled={busy || paypalBusy} style={styles.paypalBtn}>
+          {paypalBusy ? <ActivityIndicator color="#003087" /> : (
+            <>
+              <Ionicons name="logo-paypal" size={20} color="#003087" />
+              <Text style={styles.paypalText}>Pay with PayPal · $5</Text>
+            </>
+          )}
+        </Pressable>
+        <Text style={styles.note}>One-time payment. Secured by Stripe & PayPal.</Text>
       </View>
     </View>
   );
@@ -108,7 +156,9 @@ const styles = StyleSheet.create({
   perkDesc: { fontFamily: font.text, fontSize: fontSize.base, color: colors.onSurfaceSecondary },
   error: { fontFamily: font.textMedium, color: colors.error, textAlign: "center" },
   footer: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.border },
-  cta: { backgroundColor: colors.brandPrimary, paddingVertical: spacing.lg, borderRadius: radius.pill, alignItems: "center", ...shadow.card },
+  cta: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, backgroundColor: colors.brandPrimary, paddingVertical: spacing.lg, borderRadius: radius.pill, ...shadow.card },
   ctaText: { fontFamily: font.textBold, fontSize: fontSize.xl, color: colors.onBrandPrimary },
+  paypalBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, backgroundColor: "#FFC439", paddingVertical: spacing.lg, borderRadius: radius.pill, marginTop: spacing.md },
+  paypalText: { fontFamily: font.textBold, fontSize: fontSize.xl, color: "#003087" },
   note: { fontFamily: font.text, fontSize: fontSize.sm, color: colors.onSurfaceTertiary, textAlign: "center", marginTop: spacing.sm },
 });

@@ -24,6 +24,10 @@ db = client[os.environ['DB_NAME']]
 
 EMERGENT_LLM_KEY = os.environ.get('EMERGENT_LLM_KEY', '')
 STRIPE_API_KEY = os.environ.get('STRIPE_API_KEY', 'sk_test_emergent')
+PAYPAL_CLIENT_ID = os.environ.get('PAYPAL_CLIENT_ID', '')
+PAYPAL_SECRET = os.environ.get('PAYPAL_SECRET', '')
+PAYPAL_MODE = os.environ.get('PAYPAL_MODE', 'sandbox')
+PAYPAL_BASE = "https://api-m.paypal.com" if PAYPAL_MODE == "live" else "https://api-m.sandbox.paypal.com"
 
 app = FastAPI()
 api_router = APIRouter(prefix="/api")
@@ -615,6 +619,125 @@ async def stripe_webhook(request: Request):
             await db.payment_transactions.update_one({"session_id": event.session_id}, {"$set": {"payment_status": "paid"}})
             await db.users.update_one({"user_id": tx["user_id"]}, {"$set": {"premium": True}})
     return {"ok": True}
+
+
+# ----------------------------- PayPal Payments -----------------------------
+from fastapi.responses import HTMLResponse
+from urllib.parse import quote, unquote
+
+
+async def paypal_access_token() -> str:
+    async with httpx.AsyncClient() as hc:
+        r = await hc.post(
+            f"{PAYPAL_BASE}/v1/oauth2/token",
+            data={"grant_type": "client_credentials"},
+            auth=(PAYPAL_CLIENT_ID, PAYPAL_SECRET),
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+        )
+    if r.status_code != 200:
+        logger.error("paypal token error %s %s", r.status_code, r.text)
+        raise HTTPException(status_code=502, detail="PayPal auth failed. Check credentials.")
+    return r.json()["access_token"]
+
+
+class PayPalCreateIn(BaseModel):
+    redirect_uri: str
+
+
+@api_router.post("/payments/paypal/create")
+async def paypal_create(body: PayPalCreateIn, request: Request, user=Depends(get_current_user)):
+    if not PAYPAL_CLIENT_ID or not PAYPAL_SECRET:
+        raise HTTPException(status_code=503, detail="PayPal is not configured yet.")
+    token = await paypal_access_token()
+    host_url = str(request.base_url)  # e.g. https://host/
+    return_bridge = f"{host_url}api/payments/paypal/return?rt={quote(body.redirect_uri, safe='')}"
+    cancel_bridge = f"{host_url}api/payments/paypal/return?rt={quote(body.redirect_uri, safe='')}&cancel=1"
+    async with httpx.AsyncClient() as hc:
+        r = await hc.post(
+            f"{PAYPAL_BASE}/v2/checkout/orders",
+            headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+            json={
+                "intent": "CAPTURE",
+                "purchase_units": [{
+                    "reference_id": user["user_id"],
+                    "description": "StatPaw Premium Upgrade",
+                    "amount": {"currency_code": "USD", "value": f"{PREMIUM_AMOUNT:.2f}"},
+                }],
+                "application_context": {
+                    "brand_name": "StatPaw",
+                    "user_action": "PAY_NOW",
+                    "return_url": return_bridge,
+                    "cancel_url": cancel_bridge,
+                },
+            },
+        )
+    if r.status_code not in (200, 201):
+        logger.error("paypal create error %s %s", r.status_code, r.text)
+        raise HTTPException(status_code=502, detail="Could not create PayPal order.")
+    data = r.json()
+    order_id = data["id"]
+    approve_url = next((l["href"] for l in data.get("links", []) if l["rel"] == "approve"), None)
+    await db.payment_transactions.insert_one({
+        "id": str(uuid.uuid4()),
+        "session_id": order_id,
+        "provider": "paypal",
+        "user_id": user["user_id"],
+        "amount": PREMIUM_AMOUNT,
+        "currency": "usd",
+        "product": "premium_upgrade",
+        "payment_status": "initiated",
+        "created_at": now_ms(),
+    })
+    return {"approve_url": approve_url, "order_id": order_id}
+
+
+@api_router.get("/payments/paypal/return", response_class=HTMLResponse)
+async def paypal_return(request: Request):
+    params = request.query_params
+    rt = unquote(params.get("rt", ""))
+    order_id = params.get("token", "")
+    cancelled = params.get("cancel", "")
+    sep = "&" if "?" in rt else "?"
+    if cancelled:
+        target = f"{rt}{sep}paypal_cancel=1"
+    else:
+        target = f"{rt}{sep}provider=paypal&order_id={order_id}"
+    html = f"""<!DOCTYPE html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Returning to StatPaw…</title>
+<script>window.location.replace({target!r});</script>
+</head><body style="font-family:-apple-system,sans-serif;text-align:center;padding-top:80px;color:#5C574F;">
+<p>Returning to StatPaw…</p>
+<p><a href="{target}" style="color:#FF7A59;font-weight:bold;">Tap here if not redirected</a></p>
+</body></html>"""
+    return HTMLResponse(content=html)
+
+
+class PayPalCaptureIn(BaseModel):
+    order_id: str
+
+
+@api_router.post("/payments/paypal/capture")
+async def paypal_capture(body: PayPalCaptureIn, user=Depends(get_current_user)):
+    if not PAYPAL_CLIENT_ID or not PAYPAL_SECRET:
+        raise HTTPException(status_code=503, detail="PayPal is not configured yet.")
+    token = await paypal_access_token()
+    async with httpx.AsyncClient() as hc:
+        r = await hc.post(
+            f"{PAYPAL_BASE}/v2/checkout/orders/{body.order_id}/capture",
+            headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+        )
+    data = r.json() if r.content else {}
+    status = data.get("status", "")
+    if r.status_code in (200, 201) and status == "COMPLETED":
+        tx = await db.payment_transactions.find_one({"session_id": body.order_id})
+        if tx and tx.get("payment_status") != "paid":
+            await db.payment_transactions.update_one({"session_id": body.order_id}, {"$set": {"payment_status": "paid"}})
+            await db.users.update_one({"user_id": tx["user_id"]}, {"$set": {"premium": True}})
+        return {"status": "COMPLETED", "premium": True}
+    logger.error("paypal capture not completed %s %s", r.status_code, r.text)
+    is_premium = (await db.users.find_one({"user_id": user["user_id"]}, {"_id": 0})).get("premium", False)
+    return {"status": status or "PENDING", "premium": is_premium}
 
 
 @api_router.get("/")
