@@ -37,6 +37,7 @@ export default function RootLayout() {
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "#FDFDFB" } }}>
             <Stack.Screen name="index" />
             <Stack.Screen name="login" />
+            <Stack.Screen name="phone-login" />
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="pet/[id]" />
             <Stack.Screen name="paywall" options={{ presentation: "modal" }} />

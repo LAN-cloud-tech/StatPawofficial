@@ -18,6 +18,8 @@ type AuthState = {
   signIn: () => Promise<void>;
   signOut: () => Promise<void>;
   refresh: () => Promise<void>;
+  sendOtp: (phone: string) => Promise<void>;
+  verifyOtp: (phone: string, code: string, name?: string) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthState>({} as AuthState);
@@ -88,8 +90,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
   }, []);
 
+  const sendOtp = useCallback(async (phone: string) => {
+    await api.post("/auth/phone/send", { phone });
+  }, []);
+
+  const verifyOtp = useCallback(async (phone: string, code: string, name?: string) => {
+    const data = await api.post<{ session_token: string; user: User }>("/auth/phone/verify", {
+      phone, code, name,
+    });
+    await api.setToken(data.session_token);
+    setUser(data.user);
+  }, []);
+
   return (
-    <AuthContext.Provider value={{ user, loading, signIn, signOut, refresh: loadMe }}>
+    <AuthContext.Provider value={{ user, loading, signIn, signOut, refresh: loadMe, sendOtp, verifyOtp }}>
       {children}
     </AuthContext.Provider>
   );

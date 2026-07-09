@@ -57,6 +57,15 @@ export default function Login() {
             </>
           )}
         </Pressable>
+        <Pressable
+          testID="phone-signin-button"
+          onPress={() => router.push("/phone-login")}
+          disabled={busy || loading}
+          style={({ pressed }) => [styles.phoneBtn, pressed && { opacity: 0.85 }]}
+        >
+          <Ionicons name="call" size={20} color={colors.brandPrimary} />
+          <Text style={styles.phoneText}>Continue with Phone</Text>
+        </Pressable>
         <Text style={styles.terms}>By continuing you agree to care for your pets 🐶🐱</Text>
       </View>
     </LinearGradient>
@@ -80,5 +89,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.brandPrimary, paddingVertical: spacing.lg, borderRadius: radius.pill, ...shadow.card,
   },
   googleText: { fontFamily: font.textBold, fontSize: fontSize.lg, color: colors.onBrandPrimary },
+  phoneBtn: {
+    flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm,
+    backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.brandPrimary,
+    paddingVertical: spacing.lg, borderRadius: radius.pill,
+  },
+  phoneText: { fontFamily: font.textBold, fontSize: fontSize.lg, color: colors.brandPrimary },
   terms: { fontFamily: font.text, fontSize: fontSize.sm, color: colors.onSurfaceTertiary, textAlign: "center" },
 });

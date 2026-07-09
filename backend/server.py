@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, Request, HTTPException, Header, Depends
+from fastapi import FastAPI, APIRouter, Request, HTTPException, Header, Depends, UploadFile, File, Form, Query
 from fastapi.responses import StreamingResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
@@ -29,6 +29,15 @@ PAYPAL_SECRET = os.environ.get('PAYPAL_SECRET', '')
 PAYPAL_MODE = os.environ.get('PAYPAL_MODE', 'sandbox')
 PAYPAL_BASE = "https://api-m.paypal.com" if PAYPAL_MODE == "live" else "https://api-m.sandbox.paypal.com"
 
+TWILIO_ACCOUNT_SID = os.environ.get('TWILIO_ACCOUNT_SID', '')
+TWILIO_AUTH_TOKEN = os.environ.get('TWILIO_AUTH_TOKEN', '')
+TWILIO_VERIFY_SERVICE = os.environ.get('TWILIO_VERIFY_SERVICE', '')
+RESEND_API_KEY = os.environ.get('RESEND_API_KEY', '')
+RESEND_FROM_EMAIL = os.environ.get('RESEND_FROM_EMAIL', 'StatPaw <onboarding@resend.dev>')
+
+from motor.motor_asyncio import AsyncIOMotorGridFSBucket
+gridfs_bucket = AsyncIOMotorGridFSBucket(db)
+
 app = FastAPI()
 api_router = APIRouter(prefix="/api")
 
@@ -42,6 +51,56 @@ def now_ms() -> int:
 
 def now_dt() -> datetime:
     return datetime.now(timezone.utc)
+
+
+# ----------------------------- Email (Resend) -----------------------------
+import resend as _resend
+import asyncio
+
+
+def _send_email_sync(to: str, subject: str, html: str):
+    _resend.api_key = RESEND_API_KEY
+    return _resend.Emails.send({
+        "from": RESEND_FROM_EMAIL, "to": [to], "subject": subject, "html": html,
+    })
+
+
+async def send_email(to: Optional[str], subject: str, html: str, kind: str = "generic"):
+    if not RESEND_API_KEY or not to:
+        logger.info("Email skipped (kind=%s, configured=%s, to=%s)", kind, bool(RESEND_API_KEY), bool(to))
+        return
+    try:
+        resp = await asyncio.to_thread(_send_email_sync, to, subject, html)
+        await db.email_logs.insert_one({
+            "kind": kind, "to": to, "subject": subject,
+            "resend_id": resp.get("id") if isinstance(resp, dict) else str(resp),
+            "created_at": now_dt(), "status": "sent",
+        })
+    except Exception:
+        logger.exception("send_email failed kind=%s", kind)
+
+
+def _wrap_email(title: str, body_html: str) -> str:
+    return f"""<div style="font-family:-apple-system,Segoe UI,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#2D2A26;">
+    <div style="text-align:center;font-size:32px;">🐾</div>
+    <h1 style="color:#FF7A59;text-align:center;font-size:24px;margin:8px 0 16px;">{title}</h1>
+    <div style="background:#F4F2EC;border-radius:16px;padding:20px;font-size:15px;line-height:1.6;">{body_html}</div>
+    <p style="text-align:center;color:#7A7469;font-size:12px;margin-top:20px;">StatPaw · Made with love for pets</p>
+    </div>"""
+
+
+async def _send_receipt(user_id: str, method: str):
+    u = await db.users.find_one({"user_id": user_id}, {"_id": 0})
+    if not u or not u.get("email"):
+        return
+    await send_email(
+        u["email"], "Your StatPaw Premium receipt ⭐",
+        _wrap_email("Payment received!",
+                    f"<p>Thank you for upgrading to <b>StatPaw Premium</b>!</p>"
+                    f"<p><b>Amount:</b> $5.00 USD<br/><b>Method:</b> {method}<br/><b>Product:</b> Premium Upgrade (unlimited pets + all species)</p>"
+                    "<p>Your premium features are now unlocked. Enjoy! 🐾</p>"),
+        kind="receipt",
+    )
 
 
 # ----------------------------- Auth -----------------------------
@@ -84,14 +143,22 @@ async def create_session(body: SessionRequest):
         user_id = existing["user_id"]
     else:
         user_id = f"user_{uuid.uuid4().hex[:12]}"
+        name = data.get("name", "")
         await db.users.insert_one({
             "user_id": user_id,
             "email": email,
-            "name": data.get("name", ""),
+            "name": name,
             "picture": data.get("picture", ""),
             "premium": False,
             "created_at": now_ms(),
         })
+        await send_email(
+            email, "Welcome to StatPaw! 🐾",
+            _wrap_email(f"Welcome, {name.split(' ')[0] if name else 'friend'}!",
+                        "<p>We're so happy you're here. StatPaw helps you track feeding, walks, health, medications and more for all your pets.</p>"
+                        "<p>Add your first pet to get started — your crew will thank you! 🐶🐱</p>"),
+            kind="welcome",
+        )
     session_token = data["session_token"]
     await db.user_sessions.insert_one({
         "session_token": session_token,
@@ -114,6 +181,83 @@ async def logout(authorization: Optional[str] = Header(None)):
         token = authorization.split(" ", 1)[1]
         await db.user_sessions.delete_one({"session_token": token})
     return {"ok": True}
+
+
+# ----------------------------- Phone Auth (Twilio Verify) -----------------------------
+from twilio.rest import Client as TwilioClient
+
+
+def _twilio_client():
+    return TwilioClient(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN)
+
+
+class PhoneSendIn(BaseModel):
+    phone: str
+
+
+class PhoneVerifyIn(BaseModel):
+    phone: str
+    code: str
+    name: Optional[str] = None
+
+
+@api_router.post("/auth/phone/send")
+async def phone_send(body: PhoneSendIn):
+    if not (TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN and TWILIO_VERIFY_SERVICE):
+        raise HTTPException(status_code=503, detail="Phone login is not configured yet.")
+    phone = body.phone.strip().replace(" ", "")
+    if not phone.startswith("+"):
+        raise HTTPException(status_code=400, detail="Use international format, e.g. +14155552671")
+    try:
+        v = await asyncio.to_thread(
+            lambda: _twilio_client().verify.v2.services(TWILIO_VERIFY_SERVICE)
+            .verifications.create(to=phone, channel="sms")
+        )
+        return {"status": v.status}
+    except Exception as e:
+        logger.exception("twilio send error")
+        raise HTTPException(status_code=502, detail=f"Could not send code: {e}")
+
+
+@api_router.post("/auth/phone/verify")
+async def phone_verify(body: PhoneVerifyIn):
+    if not (TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN and TWILIO_VERIFY_SERVICE):
+        raise HTTPException(status_code=503, detail="Phone login is not configured yet.")
+    phone = body.phone.strip().replace(" ", "")
+    try:
+        check = await asyncio.to_thread(
+            lambda: _twilio_client().verify.v2.services(TWILIO_VERIFY_SERVICE)
+            .verification_checks.create(to=phone, code=body.code.strip())
+        )
+    except Exception as e:
+        logger.exception("twilio verify error")
+        raise HTTPException(status_code=502, detail=f"Verification failed: {e}")
+    if check.status != "approved":
+        raise HTTPException(status_code=400, detail="Invalid or expired code.")
+
+    existing = await db.users.find_one({"phone": phone}, {"_id": 0})
+    if existing:
+        user_id = existing["user_id"]
+    else:
+        user_id = f"user_{uuid.uuid4().hex[:12]}"
+        await db.users.insert_one({
+            "user_id": user_id,
+            "phone": phone,
+            "email": None,
+            "name": body.name or "Pet Parent",
+            "picture": "",
+            "premium": False,
+            "created_at": now_ms(),
+        })
+    session_token = f"sess_{uuid.uuid4().hex}"
+    await db.user_sessions.insert_one({
+        "session_token": session_token,
+        "user_id": user_id,
+        "expires_at": now_dt() + timedelta(days=7),
+        "created_at": now_dt(),
+    })
+    user = await db.users.find_one({"user_id": user_id}, {"_id": 0})
+    return {"session_token": session_token, "user": user}
 
 
 # ----------------------------- Pets -----------------------------
@@ -198,6 +342,7 @@ async def delete_pet(pet_id: str, user=Depends(get_current_user)):
     await db.medications.delete_many({"pet_id": pet_id})
     await db.appointments.delete_many({"pet_id": pet_id})
     await db.training.delete_many({"pet_id": pet_id})
+    await db.pet_media.delete_many({"pet_id": pet_id})
     return {"ok": True}
 
 
@@ -479,6 +624,130 @@ async def clear_sparky(user=Depends(get_current_user)):
     return {"ok": True}
 
 
+# ----------------------------- Media & Documents (GridFS) -----------------------------
+import io
+from bson import ObjectId
+
+ALLOWED_MEDIA = {"image/jpeg", "image/png", "image/webp", "image/heic", "application/pdf"}
+MAX_MEDIA_BYTES = 15 * 1024 * 1024
+
+
+async def _user_from_token_value(token: Optional[str]) -> Optional[Dict[str, Any]]:
+    if not token:
+        return None
+    session = await db.user_sessions.find_one({"session_token": token}, {"_id": 0})
+    if not session:
+        return None
+    return await db.users.find_one({"user_id": session["user_id"]}, {"_id": 0})
+
+
+@api_router.post("/media/upload")
+async def upload_media(
+    file: UploadFile = File(...),
+    pet_id: str = Form(...),
+    kind: str = Form("document"),
+    title: Optional[str] = Form(None),
+    user=Depends(get_current_user),
+):
+    pet = await db.pets.find_one({"id": pet_id, "owner_id": user["user_id"]})
+    if not pet:
+        raise HTTPException(status_code=404, detail="Pet not found")
+    ct = file.content_type or "application/octet-stream"
+    if ct not in ALLOWED_MEDIA:
+        raise HTTPException(status_code=400, detail="Only images and PDF files are allowed.")
+    blob = await file.read()
+    if len(blob) > MAX_MEDIA_BYTES:
+        raise HTTPException(status_code=413, detail="File too large (max 15MB).")
+    gid = await gridfs_bucket.upload_from_stream(
+        file.filename or "upload",
+        io.BytesIO(blob),
+        metadata={"content_type": ct, "pet_id": pet_id, "owner_id": user["user_id"]},
+    )
+    media_id = str(uuid.uuid4())
+    doc = {
+        "id": media_id,
+        "gridfs_id": str(gid),
+        "pet_id": pet_id,
+        "owner_id": user["user_id"],
+        "kind": kind,
+        "title": title or file.filename or "Document",
+        "original_name": file.filename,
+        "content_type": ct,
+        "size": len(blob),
+        "created_at": now_ms(),
+    }
+    await db.pet_media.insert_one(doc)
+    doc.pop("_id", None)
+    doc["url"] = f"/api/media/{media_id}"
+    return doc
+
+
+@api_router.get("/pets/{pet_id}/media")
+async def list_media(pet_id: str, user=Depends(get_current_user)):
+    items = await db.pet_media.find({"pet_id": pet_id, "owner_id": user["user_id"]}, {"_id": 0}).sort("created_at", -1).to_list(200)
+    for it in items:
+        it["url"] = f"/api/media/{it['id']}"
+    return items
+
+
+@api_router.get("/media/{media_id}")
+async def get_media(
+    media_id: str,
+    authorization: Optional[str] = Header(None),
+    token: Optional[str] = Query(None),
+):
+    bearer = authorization.split(" ", 1)[1] if authorization and authorization.startswith("Bearer ") else None
+    user = await _user_from_token_value(bearer or token)
+    if not user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    doc = await db.pet_media.find_one({"id": media_id, "owner_id": user["user_id"]}, {"_id": 0})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Not found")
+    stream = await gridfs_bucket.open_download_stream(ObjectId(doc["gridfs_id"]))
+    data = await stream.read()
+    return StreamingResponse(
+        io.BytesIO(data),
+        media_type=doc["content_type"],
+        headers={"Content-Disposition": f'inline; filename="{doc.get("original_name") or "file"}"'},
+    )
+
+
+@api_router.delete("/media/{media_id}")
+async def delete_media(media_id: str, user=Depends(get_current_user)):
+    doc = await db.pet_media.find_one({"id": media_id, "owner_id": user["user_id"]})
+    if doc:
+        try:
+            await gridfs_bucket.delete(ObjectId(doc["gridfs_id"]))
+        except Exception:
+            pass
+        await db.pet_media.delete_one({"id": media_id})
+    return {"ok": True}
+
+
+@api_router.post("/reminders/email")
+async def send_reminder_email_endpoint(user=Depends(get_current_user)):
+    """Emails the signed-in user a summary of overdue care and upcoming appointments."""
+    if not user.get("email"):
+        raise HTTPException(status_code=400, detail="No email on file for this account.")
+    pets = await db.pets.find({"owner_id": user["user_id"]}, {"_id": 0}).to_list(200)
+    checks = [("Feed", "last_fed_at", 12), ("Walk", "last_walked_at", 12), ("Play", "last_played_at", 12),
+              ("Water", "last_water_change_at", 24), ("Litter", "last_litter_change_at", 24), ("Clean", "last_cage_clean_at", 24)]
+    overdue_lines = []
+    for p in pets:
+        for label, field, hours in checks:
+            ts = p.get(field)
+            if ts and (now_ms() - ts) > hours * 3600000:
+                overdue_lines.append(f"<li>{p['name']}: <b>{label}</b> overdue</li>")
+    pet_ids = [p["id"] for p in pets]
+    appts = await db.appointments.find({"pet_id": {"$in": pet_ids}, "date": {"$gte": now_ms()}}, {"_id": 0}).sort("date", 1).to_list(50)
+    appt_lines = [f"<li>{a['title']} — {datetime.fromtimestamp(a['date']/1000, tz=timezone.utc).strftime('%b %d, %Y')}</li>" for a in appts[:10]]
+    body = ""
+    body += f"<p><b>Overdue care:</b></p><ul>{''.join(overdue_lines)}</ul>" if overdue_lines else "<p>✅ No overdue care — great job!</p>"
+    body += f"<p><b>Upcoming appointments:</b></p><ul>{''.join(appt_lines)}</ul>" if appt_lines else ""
+    await send_email(user["email"], "🐾 Your StatPaw care reminder", _wrap_email("Care reminder", body), kind="reminder")
+    return {"ok": True, "sent": bool(RESEND_API_KEY)}
+
+
 # ----------------------------- Stats / Gamification -----------------------------
 @api_router.get("/stats")
 async def get_stats(user=Depends(get_current_user)):
@@ -599,6 +868,7 @@ async def payment_status(session_id: str, user=Depends(get_current_user)):
     if tx and status.payment_status == "paid" and tx.get("payment_status") != "paid":
         await db.payment_transactions.update_one({"session_id": session_id}, {"$set": {"payment_status": "paid"}})
         await db.users.update_one({"user_id": tx["user_id"]}, {"$set": {"premium": True}})
+        await _send_receipt(tx["user_id"], "Card")
     is_premium = (await db.users.find_one({"user_id": user["user_id"]}, {"_id": 0})).get("premium", False)
     return {"status": status.status, "payment_status": status.payment_status, "premium": is_premium}
 
@@ -734,6 +1004,7 @@ async def paypal_capture(body: PayPalCaptureIn, user=Depends(get_current_user)):
         if tx and tx.get("payment_status") != "paid":
             await db.payment_transactions.update_one({"session_id": body.order_id}, {"$set": {"payment_status": "paid"}})
             await db.users.update_one({"user_id": tx["user_id"]}, {"$set": {"premium": True}})
+            await _send_receipt(tx["user_id"], "PayPal")
         return {"status": "COMPLETED", "premium": True}
     logger.error("paypal capture not completed %s %s", r.status_code, r.text)
     is_premium = (await db.users.find_one({"user_id": user["user_id"]}, {"_id": 0})).get("premium", False)
@@ -758,11 +1029,28 @@ app.add_middleware(
 
 @app.on_event("startup")
 async def startup():
-    await db.users.create_index("email", unique=True)
+    # email/phone are optional depending on login method -> sparse unique
+    async def ensure_index(coll, keys, **opts):
+        try:
+            await coll.create_index(keys, **opts)
+        except Exception:
+            try:
+                name = await coll.create_index(keys)  # find existing
+            except Exception:
+                return
+            try:
+                await coll.drop_index(name)
+                await coll.create_index(keys, **opts)
+            except Exception:
+                logger.warning("could not recreate index on %s", keys)
+
+    await ensure_index(db.users, "email", unique=True, sparse=True)
+    await ensure_index(db.users, "phone", unique=True, sparse=True)
     await db.users.create_index("user_id", unique=True)
     await db.user_sessions.create_index("session_token", unique=True)
     await db.user_sessions.create_index("expires_at", expireAfterSeconds=0)
     await db.pets.create_index("owner_id")
+    await db.pet_media.create_index("pet_id")
 
 
 @app.on_event("shutdown")

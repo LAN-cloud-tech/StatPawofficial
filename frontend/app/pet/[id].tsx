@@ -8,12 +8,14 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { LineChart } from "react-native-gifted-charts";
+import * as DocumentPicker from "expo-document-picker";
+import * as WebBrowser from "expo-web-browser";
 import { api } from "@/src/api";
 import { usePhotoPicker } from "@/src/usePhotoPicker";
 import { colors, font, fontSize, spacing, radius, shadow } from "@/src/theme";
 import { Pet, timeAgo } from "@/src/petlib";
 
-const TABS = ["Health", "Meds", "Vet", "Training"];
+const TABS = ["Health", "Meds", "Vet", "Training", "Docs"];
 const SPECIES_IMG: Record<string, string> = {
   Dog: "https://images.unsplash.com/photo-1611250282006-4484dd3fba6b?w=800",
   Cat: "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=800",
@@ -31,6 +33,8 @@ export default function PetDetail() {
   const [appts, setAppts] = useState<any[]>([]);
   const [training, setTraining] = useState<any[]>([]);
   const [activities, setActivities] = useState<any[]>([]);
+  const [docs, setDocs] = useState<any[]>([]);
+  const [uploading, setUploading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [editOpen, setEditOpen] = useState(false);
   const [editForm, setEditForm] = useState<any>({});
@@ -44,15 +48,64 @@ export default function PetDetail() {
 
   const load = useCallback(async () => {
     try {
-      const [p, w, m, a, t, acts] = await Promise.all([
+      const [p, w, m, a, t, acts, dcs] = await Promise.all([
         api.get(`/pets/${id}`), api.get(`/weights/${id}`), api.get(`/medications/${id}`),
         api.get(`/appointments/${id}`), api.get(`/training/${id}`), api.get(`/activities/${id}`),
+        api.get(`/pets/${id}/media`),
       ]);
-      setPet(p); setWeights(w); setMeds(m); setAppts(a); setTraining(t); setActivities(acts);
+      setPet(p); setWeights(w); setMeds(m); setAppts(a); setTraining(t); setActivities(acts); setDocs(dcs);
     } finally { setLoading(false); }
   }, [id]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  const uploadDoc = async () => {
+    const res = await DocumentPicker.getDocumentAsync({
+      type: ["image/*", "application/pdf"],
+      copyToCacheDirectory: true,
+      multiple: false,
+    });
+    if (res.canceled || !res.assets?.[0]) return;
+    const asset = res.assets[0];
+    setUploading(true);
+    try {
+      const token = await api.getToken();
+      const form = new FormData();
+      form.append("pet_id", String(id));
+      form.append("kind", asset.mimeType?.startsWith("image/") ? "image" : "document");
+      form.append("title", asset.name || "Document");
+      form.append("file", {
+        uri: asset.uri,
+        name: asset.name || (asset.mimeType?.startsWith("image/") ? "photo.jpg" : "document.pdf"),
+        type: asset.mimeType || "application/octet-stream",
+      } as any);
+      const r = await fetch(`${api.baseUrl}/api/media/upload`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body: form,
+      });
+      if (!r.ok) {
+        const j = await r.json().catch(() => ({}));
+        throw new Error(j.detail || "Upload failed");
+      }
+      await load();
+    } catch (e: any) {
+      // surface via console; docs list simply won't update
+      console.warn("upload failed", e.message);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const openDoc = async (docItem: any) => {
+    const token = await api.getToken();
+    await WebBrowser.openBrowserAsync(`${api.baseUrl}/api/media/${docItem.id}?token=${token}`);
+  };
+
+  const deleteDoc = async (mediaId: string) => {
+    await api.del(`/media/${mediaId}`);
+    load();
+  };
 
   const changePhoto = async () => {
     const uri = await pick();
@@ -286,6 +339,42 @@ export default function PetDetail() {
             </>
           )}
 
+          {tab === "Docs" && (
+            <>
+              <Text style={styles.sectionTitle}>Documents & Records</Text>
+              <View style={styles.card}>
+                <Pressable testID="upload-doc" onPress={uploadDoc} disabled={uploading} style={styles.uploadBtn}>
+                  {uploading ? (
+                    <ActivityIndicator color={colors.brandPrimary} />
+                  ) : (
+                    <>
+                      <Ionicons name="cloud-upload-outline" size={22} color={colors.brandPrimary} />
+                      <Text style={styles.uploadText}>Upload photo or PDF</Text>
+                    </>
+                  )}
+                </Pressable>
+                <Text style={styles.muted}>Vaccination records, vet notes, insurance & more (max 15MB).</Text>
+                {docs.map((d) => (
+                  <View key={d.id} style={styles.docItem} testID={`doc-${d.id}`}>
+                    <Ionicons
+                      name={d.content_type === "application/pdf" ? "document-text" : "image"}
+                      size={22}
+                      color={colors.brandPrimary}
+                    />
+                    <Pressable style={{ flex: 1 }} onPress={() => openDoc(d)}>
+                      <Text style={styles.listText} numberOfLines={1}>{d.title}</Text>
+                      <Text style={styles.timelineTime}>{(d.size / 1024).toFixed(0)} KB · {timeAgo(d.created_at)}</Text>
+                    </Pressable>
+                    <Pressable testID={`del-doc-${d.id}`} onPress={() => deleteDoc(d.id)} hitSlop={10}>
+                      <Ionicons name="trash-outline" size={18} color={colors.error} />
+                    </Pressable>
+                  </View>
+                ))}
+                {docs.length === 0 && <Text style={styles.muted}>No documents uploaded yet.</Text>}
+              </View>
+            </>
+          )}
+
           <Pressable testID="delete-pet" onPress={removePet} style={styles.deleteBtn}>
             <Ionicons name="trash-outline" size={18} color={colors.error} />
             <Text style={styles.deleteText}>Delete {pet.name}</Text>
@@ -394,6 +483,9 @@ const styles = StyleSheet.create({
   timelineDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.brandPrimary },
   timelineText: { flex: 1, fontFamily: font.textMedium, fontSize: fontSize.base, color: colors.onSurface },
   timelineTime: { fontFamily: font.text, fontSize: fontSize.sm, color: colors.onSurfaceTertiary },
+  uploadBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, backgroundColor: colors.brandTertiary, paddingVertical: spacing.lg, borderRadius: radius.md },
+  uploadText: { fontFamily: font.textBold, fontSize: fontSize.base, color: colors.brandPrimary },
+  docItem: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   modalBackdrop: { flex: 1, backgroundColor: "rgba(45,42,38,0.4)", justifyContent: "flex-end" },
   editSheet: { backgroundColor: colors.surface, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, padding: spacing.lg },
   sheetHandle: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: colors.borderStrong, marginBottom: spacing.md },

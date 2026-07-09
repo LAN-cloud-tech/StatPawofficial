@@ -1,7 +1,9 @@
 import { View, Text, StyleSheet, ScrollView, Pressable, Image } from "react-native";
+import { useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
+import { api } from "@/src/api";
 import { useAuth } from "@/src/auth";
 import { colors, font, fontSize, spacing, radius, shadow } from "@/src/theme";
 
@@ -9,6 +11,15 @@ export default function Profile() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { user, signOut } = useAuth();
+  const [reminderSent, setReminderSent] = useState(false);
+
+  const sendReminder = async () => {
+    try {
+      await api.post("/reminders/email");
+      setReminderSent(true);
+      setTimeout(() => setReminderSent(false), 4000);
+    } catch {}
+  };
 
   const Row = ({ icon, label, onPress, danger, testID }: any) => (
     <Pressable testID={testID} onPress={onPress} style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}>
@@ -30,7 +41,7 @@ export default function Profile() {
         )}
         <View style={{ flex: 1 }}>
           <Text style={styles.name}>{user?.name || "Pet Parent"}</Text>
-          <Text style={styles.email}>{user?.email}</Text>
+          <Text style={styles.email}>{user?.email || (user as any)?.phone || ""}</Text>
         </View>
         {user?.premium ? (
           <View style={styles.premiumBadge}>
@@ -51,7 +62,7 @@ export default function Profile() {
       )}
 
       <View style={styles.group}>
-        <Row testID="menu-medcheck" icon="medkit" label="Medication Checker" onPress={() => router.push("/(tabs)")} />
+        <Row testID="menu-reminder" icon="mail-unread" label={reminderSent ? "Reminder sent! ✓" : "Email me a care reminder"} onPress={sendReminder} />
         <Row testID="menu-sparky" icon="paw" label="Ask Sparky" onPress={() => router.push("/(tabs)/sparky")} />
         <Row testID="menu-explore" icon="compass" label="Explore Guides" onPress={() => router.push("/(tabs)/explore")} />
       </View>
