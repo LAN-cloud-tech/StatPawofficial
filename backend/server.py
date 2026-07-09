@@ -325,6 +325,21 @@ async def check_interactions(body: InteractionCheck):
                        if sev == 'danger' else f"CAUTION: {body.new_med} may interact with a current medication.")
                 return {"severity": sev, "message": msg,
                         "details": f"{inter['reason']}\n\nConsult your veterinarian before administering {body.new_med}."}
+    # Reverse lookup: a current medication may be the key that interacts with new_med
+    for c in current:
+        entry = KNOWN_INTERACTIONS.get(c)
+        if not entry:
+            match = next((k for k in KNOWN_INTERACTIONS if c in k or k in c), None)
+            entry = KNOWN_INTERACTIONS.get(match) if match else None
+        if not entry:
+            continue
+        for inter in entry:
+            if any(i in new_med or new_med in i for i in inter['interacts']):
+                sev = inter['severity']
+                msg = (f"DANGER: {body.new_med} has a serious interaction with a current medication!"
+                       if sev == 'danger' else f"CAUTION: {body.new_med} may interact with a current medication.")
+                return {"severity": sev, "message": msg,
+                        "details": f"{inter['reason']}\n\nConsult your veterinarian before administering {body.new_med}."}
     return {"severity": "safe",
             "message": f"No known interactions found between {body.new_med} and your pet's current medications.",
             "details": "This checker covers common veterinary medications. Always consult your vet before starting new medications."}
