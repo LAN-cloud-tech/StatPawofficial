@@ -243,7 +243,6 @@ async def phone_verify(body: PhoneVerifyIn):
         await db.users.insert_one({
             "user_id": user_id,
             "phone": phone,
-            "email": None,
             "name": body.name or "Pet Parent",
             "picture": "",
             "premium": False,
