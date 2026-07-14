@@ -1,0 +1,43 @@
+{
+  "name": "StatPaw — Pet Health & Activity Tracker",
+  "short_name": "StatPaw",
+  "description": "Track feeding, walking, health, and care for all your pets. Free for cats and dogs. Premium unlocks all animals.",
+  "start_url": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "background_color": "#0F172A",
+  "theme_color": "#3B82F6",
+  "orientation": "portrait",
+  "scope": "/",
+  "categories": ["health", "lifestyle", "pets"],
+  "dir": "ltr",
+  "lang": "en",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/maskable-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Add a Pet",
+      "short_name": "Add Pet",
+      "description": "Add a new pet to track",
+      "url": "/?action=add-pet",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Ask Sparky",
+      "short_name": "Sparky",
+      "description": "Open the Sparky AI assistant",
+      "url": "/?action=sparky",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Explore Guides",
+      "short_name": "Explore",
+      "description": "Browse care guides and recommendations",
+      "url": "/?action=explore",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}
