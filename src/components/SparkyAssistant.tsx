@@ -16,7 +16,36 @@ import {
   KNOWLEDGE_BASE_SOURCES,
 } from '~/lib/knowledgeBase'
 
-interface Message { role: 'user' | 'sparky'; text: string; navTarget?: string }
+interface Message { role: 'user' | 'sparky'; text: string; navTarget?: string; followUps?: string[] }
+
+// ── Fuzzy string matching for better intent classification ──
+function levenshtein(a: string, b: string): number {
+  const m = a.length, n = b.length
+  if (m === 0) return n
+  if (n === 0) return m
+  const dp: number[][] = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0))
+  for (let i = 0; i <= m; i++) dp[i][0] = i
+  for (let j = 0; j <= n; j++) dp[0][j] = j
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1
+      dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost)
+    }
+  }
+  return dp[m][n]
+}
+
+function fuzzyIncludes(text: string, pattern: string, threshold = 2): boolean {
+  if (text.includes(pattern)) return true
+  if (pattern.length < 4) return false
+  const words = text.split(/\s+/)
+  for (const word of words) {
+    if (word.length < 3) continue
+    const dist = levenshtein(word, pattern)
+    if (dist <= threshold && dist < pattern.length / 2) return true
+  }
+  return false
+}
 
 type NavTarget = 'home' | 'explore' | 'add-pet' | 'explore-food' | 'explore-toys' | 'explore-health' | 'explore-vets' | 'explore-treats' | 'explore-symptoms' | 'explore-training'
 
@@ -53,15 +82,15 @@ function trackQuestion(question: string) {
 function categorizeQuestion(q: string): string | null {
   // Health trigger override: if health triggers match, categorize as health
   const healthTriggers = ['needs help', 'medical advice', 'medical', 'health issue', 'health problem', 'health concern', 'in pain', 'is hurting', 'is hurt', 'got hurt', 'injured', 'injury', 'wound', 'not feeling well', 'feeling sick', 'looks sick', 'looks ill', 'seems sick', 'seems ill', 'something is wrong', 'something wrong', 'not acting right', 'not normal', 'hurt', 'hurting', 'pain', 'suffering', 'distress', 'chronic condition', 'long term', 'long-term', 'recovery', 'recovering', 'post surgery', 'post-surgery', 'rehab']
-  if (healthTriggers.some(t => q.includes(t))) return 'health'
+  if (healthTriggers.some(t => q.includes(t) || fuzzyIncludes(q, t))) return 'health'
 
   // Feeding-specific phrases only
   const feedingPhrases = ['what should i feed', 'how much should i feed', 'how much food', 'what food', 'best food', 'food recommendation', 'feeding schedule', 'how often should i feed', 'can my pet eat']
-  if (feedingPhrases.some(p => q.includes(p))) return 'feeding'
+  if (feedingPhrases.some(p => q.includes(p) || fuzzyIncludes(q, p))) return 'feeding'
 
   // Training-specific phrases only
   const trainingPhrases = ['how to train', 'how do i train', 'how to teach', 'how do i teach', 'training tips', 'teach my', 'train my', 'leash training', 'crate training', 'potty training', 'how to stop', 'how do i stop', 'behavioral problem', 'behavior issue']
-  if (trainingPhrases.some(p => q.includes(p))) return 'training'
+  if (trainingPhrases.some(p => q.includes(p) || fuzzyIncludes(q, p))) return 'training'
 
   const categories: Record<string, string[]> = {
     feeding: ['feed', 'food', 'diet', 'nutrition', 'hungry', 'meal', 'kibble', 'portion', 'calories'],
@@ -80,7 +109,7 @@ function categorizeQuestion(q: string): string | null {
   for (const [cat, keywords] of Object.entries(categories)) {
     let score = 0
     for (const kw of keywords) {
-      if (q.includes(kw)) score += 1
+      if (q.includes(kw) || fuzzyIncludes(q, kw)) score += 1
     }
     // Negative signal: if the question has training words, reduce health/feeding scores
     if (cat !== 'training' && ['train', 'teach', 'trick', 'command', 'obedience'].some(w => q.includes(w))) score -= 2
@@ -139,9 +168,11 @@ export function SparkyAssistant({ ownerId, onNavigate }: { ownerId: string; onNa
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [showNav, setShowNav] = useState(false)
+  const [isListening, setIsListening] = useState(false)
   const chatEnd = useRef<HTMLDivElement>(null)
   const chatContainerRef = useRef<HTMLDivElement>(null)
   const initialized = useRef(false)
+  const recognitionRef = useRef<any>(null)
 
   // Generate proactive insights on load
   const generateInsights = useCallback((): string | null => {
@@ -965,16 +996,51 @@ export function SparkyAssistant({ ownerId, onNavigate }: { ownerId: string; onNa
     return `🔍 SUBTLE SIGNS TO WATCH FOR IN ${speciesKey.toUpperCase()}:\n\n${warnings.map(w => `• ${w}`).join('\n')}\n\nThese subtle changes often appear before obvious illness. If you notice several of these, consult your vet.`
   }
 
+  // ── Generate contextual follow-up suggestions based on intent ──
+  function getFollowUps(intent: string, petSpecies: string): string[] {
+    const followUpMap: Record<string, string[]> = {
+      feeding: [`What foods are toxic for ${petSpecies}?`, 'How much water should they drink?', `What are the best rated foods for ${petSpecies}?`],
+      exercise: ['How much play time do they need?', 'What toys do you recommend?', 'How do I know if they are getting enough exercise?'],
+      training: ['How long should training sessions be?', 'What treats work best for training?', 'How do I stop bad behavior?'],
+      symptoms: ['Is this an emergency?', 'When should I see a vet?', `What are subtle warning signs for ${petSpecies}?`],
+      health_signs: [`What are subtle signs in ${petSpecies}?`, 'When should I call the vet?', 'What is the daily care routine?'],
+      health_conditions: ['What activity restrictions apply?', 'How does this affect their diet?', 'What medications are they on?'],
+      medication: ['Are there any drug interactions?', 'What if I miss a dose?', 'How do I give pills to my pet?'],
+      vet: ['How often should they get checkups?', 'What vaccines do they need?', 'Find a vet near me'],
+      treats: [`What are the best treats for ${petSpecies}?`, 'How many treats are too many?', 'What treats should I avoid?'],
+      grooming: ['How often should I brush them?', 'How do I trim their nails?', 'How often should they be bathed?'],
+      weight: ['What is a healthy weight range?', 'How do I help them lose weight?', 'How often should I weigh them?'],
+      water: ['How do I encourage more drinking?', 'What are signs of dehydration?', 'How often should I change the water?'],
+      habitat: ['How often should I clean the cage?', 'What temperature should it be?', 'What bedding is best?'],
+      enrichment: ['What toys do you recommend?', 'How do I prevent boredom?', 'What games can we play?'],
+      care_guide: ['Tell me about feeding', 'What health signs should I watch for?', 'How much exercise do they need?'],
+      general_care: [`What should I feed my ${petSpecies}?`, 'What are signs they are sick?', 'How do I train them?'],
+      capabilities: ['How is my pet doing today?', 'What should I feed them?', 'What are signs they are sick?'],
+      today_summary: ['What should I do next?', 'When is their next feeding due?', 'Any health concerns?'],
+      activity_history: ['What should I do next?', 'How is their weight trending?', 'Any health concerns?'],
+      age: ['What diet changes are needed?', 'How much exercise is appropriate?', 'What health screenings are needed?'],
+      breed: ['What health issues are common?', 'How much exercise do they need?', 'What is their temperament like?'],
+      play: ['What toys do you recommend?', 'How else can I enrich them?', 'How long should we play?'],
+      not_eating: ['Is this an emergency?', 'What can I try to get them to eat?', 'When should I see a vet?'],
+      emergency: ['What are toxic foods for my pet?', 'How do I poison-proof my home?', 'Find an emergency vet'],
+      feeding_facts: ['What foods should I avoid?', 'What is the ideal weight?', 'How often should I feed?'],
+    }
+    return followUpMap[intent]?.slice(0, 3) ?? [`What should I feed my ${petSpecies}?`, 'What are signs they are sick?', 'How do I train them?']
+  }
+
   const handleSend = () => {
     if (!input.trim() || loading) return
     const userMsg = input.trim()
     setInput('')
+    stopListening()
     trackQuestion(userMsg)
     setMessages(prev => [...prev, { role: 'user', text: userMsg }])
     setLoading(true)
     setTimeout(() => {
+      const intent = classifyIntent(userMsg)
       const result = getResponse(userMsg)
-      setMessages(prev => [...prev, { role: 'sparky', text: result.text, navTarget: result.navTarget }])
+      const followUps = getFollowUps(intent, species)
+      setMessages(prev => [...prev, { role: 'sparky', text: result.text, navTarget: result.navTarget, followUps }])
       setLoading(false)
       setTimeout(scrollToBottom, 100)
     }, 400)
@@ -982,16 +1048,49 @@ export function SparkyAssistant({ ownerId, onNavigate }: { ownerId: string; onNa
 
   const handleQuickQuestion = (q: string) => {
     setInput('')
+    stopListening()
     trackQuestion(q)
     setMessages(prev => [...prev, { role: 'user', text: q }])
     setLoading(true)
     setTimeout(() => {
+      const intent = classifyIntent(q)
       const result = getResponse(q)
-      setMessages(prev => [...prev, { role: 'sparky', text: result.text, navTarget: result.navTarget }])
+      const followUps = getFollowUps(intent, species)
+      setMessages(prev => [...prev, { role: 'sparky', text: result.text, navTarget: result.navTarget, followUps }])
       setLoading(false)
       setTimeout(scrollToBottom, 100)
     }, 400)
   }
+
+  // ── Voice input via Web Speech API ──
+  const startListening = useCallback(() => {
+    if (typeof window === 'undefined') return
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
+    if (!SpeechRecognition) return
+    const recognition = new SpeechRecognition()
+    recognition.lang = 'en-US'
+    recognition.interimResults = false
+    recognition.maxAlternatives = 1
+    recognition.onresult = (event: any) => {
+      const transcript = event.results[0][0].transcript
+      setInput(transcript)
+      setIsListening(false)
+    }
+    recognition.onerror = () => { setIsListening(false) }
+    recognition.onend = () => { setIsListening(false) }
+    recognitionRef.current = recognition
+    recognition.start()
+    setIsListening(true)
+    haptic('light')
+  }, [])
+
+  const stopListening = useCallback(() => {
+    if (recognitionRef.current) {
+      try { recognitionRef.current.stop() } catch {}
+      recognitionRef.current = null
+    }
+    setIsListening(false)
+  }, [])
 
   const handleNavClick = (target: NavTarget) => {
     navigate(target)
@@ -1132,6 +1231,16 @@ export function SparkyAssistant({ ownerId, onNavigate }: { ownerId: string; onNa
                   Tap to go there →
                 </button>
               )}
+              {msg.followUps && msg.followUps.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-1">
+                  {msg.followUps.map((fq) => (
+                    <button key={fq} onClick={() => handleQuickQuestion(fq)}
+                      className={`rounded-lg px-2 py-1 text-[9px] font-medium transition-all hover:scale-105 ${darkMode ? 'bg-amber-900/30 text-amber-300 hover:bg-amber-900/50' : 'bg-amber-50 text-amber-600 hover:bg-amber-100'}`}>
+                      {fq}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         ))}
@@ -1161,9 +1270,15 @@ export function SparkyAssistant({ ownerId, onNavigate }: { ownerId: string; onNa
       {/* Input */}
       <div className="px-5 pb-4" style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom))' }}>
         <div className="flex gap-2">
+          <button onClick={isListening ? stopListening : startListening}
+            className={`rounded-xl px-3 py-3 text-lg transition-all active:scale-95 ${isListening ? 'bg-red-500 text-white animate-pulse' : darkMode ? 'bg-gray-800 text-gray-300 hover:bg-gray-700' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+            title="Voice input"
+          >
+            {isListening ? '⏹' : '🎤'}
+          </button>
           <input type="text" value={input} onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-            placeholder="Ask Sparky anything..."
+            placeholder={isListening ? 'Listening...' : 'Ask Sparky anything...'}
             className={`flex-1 rounded-xl border px-3.5 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 ${darkMode ? 'bg-gray-800 border-gray-700 text-gray-200 placeholder-gray-500' : 'bg-white border-gray-200 text-gray-900 placeholder-gray-400'}`}
           />
           <button onClick={handleSend} disabled={loading || !input.trim()}
