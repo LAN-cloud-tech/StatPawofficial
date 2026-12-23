@@ -72,6 +72,13 @@
             <span id="macroStat3Lbl" class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Water / Day</span>
           </div>
         </div>
+        <div class="rounded-lg bg-light-surface-container-low p-2.5 flex items-center justify-between gap-2">
+          <label class="flex items-center gap-1.5 font-label text-label-sm text-light-on-surface">
+            <span>Weight (lbs):</span>
+            <input id="careWeightInput" type="number" min="1" max="250" value="45" class="w-16 rounded bg-light-surface border border-light-outline-variant px-2 py-1 font-mono text-mono-md text-light-on-surface text-center" />
+          </label>
+          <span id="carePortionResult" class="font-mono text-mono-md text-light-primary tabular-nums">~1,125 kcal · 1,350 ml</span>
+        </div>
         <p id="macroSourceNote" class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">
           Source: WSAVA Global Nutrition Guidelines &amp; AAFCO Profiles (treats &lt;10% daily kcal).
         </p>
@@ -468,6 +475,17 @@
           renderVisibility();
         })
         .catch((err) => window.Sentry && window.Sentry.captureException(err));
+
+      const weightInput = document.getElementById("careWeightInput");
+      const portionResult = document.getElementById("carePortionResult");
+      const updatePortion = () => {
+        const lbs = Math.max(1, Number(weightInput?.value || 45));
+        const kcal = Math.round(lbs * 25);
+        const ml = Math.round(lbs * 30);
+        if (portionResult) portionResult.textContent = `~${kcal.toLocaleString()} kcal · ${ml.toLocaleString()} ml`;
+      };
+      weightInput?.addEventListener("input", updatePortion);
+      updatePortion();
 
       renderVisibility();
     })();
