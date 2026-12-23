@@ -151,6 +151,22 @@
         body.className = "font-body text-body-md text-light-on-surface text-pretty whitespace-pre-line";
         body.textContent = text;
         div.append(header, body);
+        if (!meta.includes("Thinking")) {
+          const saveBtn = document.createElement("button");
+          saveBtn.type = "button";
+          saveBtn.className = "self-start mt-1 rounded-full bg-light-surface-container-low hover:bg-light-primary-container border border-light-outline-variant px-3 py-1 font-label text-label-sm text-light-on-surface-variant";
+          saveBtn.textContent = "Save to Vet Notes";
+          saveBtn.addEventListener("click", () => {
+            try {
+              const notes = JSON.parse(localStorage.getItem("petkind_vet_notes") || "[]");
+              notes.unshift({ date: new Date().toLocaleDateString(), text: text.slice(0, 280) });
+              localStorage.setItem("petkind_vet_notes", JSON.stringify(notes.slice(0, 12)));
+            } catch {}
+            saveBtn.textContent = "Saved to Vet Notes ✓";
+            saveBtn.disabled = true;
+          });
+          div.appendChild(saveBtn);
+        }
         thread.appendChild(div);
         div.scrollIntoView({ behavior: "smooth", block: "end" });
         return div;
