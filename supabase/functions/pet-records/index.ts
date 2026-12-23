@@ -22,7 +22,18 @@ Deno.serve(async (req) => {
 
     const body = await req.json();
     const action = String(body.action ?? "");
-    const userId = String(body.user_id ?? "00000000-0000-0000-0000-000000000001");
+
+    async function resolveUserId(): Promise<string> {
+      if (body.user_id) return String(body.user_id);
+      const { data: listed } = await supabase.auth.admin.listUsers({ page: 1, perPage: 1 });
+      if (listed?.users?.[0]?.id) return listed.users[0].id;
+      const { data: created, error: authErr } = await supabase.auth.admin.createUser({
+        email: "demo@petkind.app",
+        email_confirm: true,
+      });
+      if (authErr || !created?.user?.id) throw authErr ?? new Error("Unable to provision user");
+      return created.user.id;
+    }
 
     if (action === "list-reminders") {
       const { data, error } = await supabase
@@ -51,6 +62,7 @@ Deno.serve(async (req) => {
         if (existingPets?.[0]?.id) {
           petId = existingPets[0].id;
         } else {
+          const userId = await resolveUserId();
           const { data: seededPet, error: petErr } = await supabase
             .from("pets")
             .insert({ user_id: userId, name: "Barnaby", species: "dog", breed_or_morph: "Golden Retriever", weight_lbs: 64 })
@@ -127,6 +139,7 @@ Deno.serve(async (req) => {
       const dietNotes = String(body.notes ?? "").trim();
       const weightLbs = body.weight_lbs ? Number(body.weight_lbs) : null;
 
+      const userId = await resolveUserId();
       const { data: pet, error } = await supabase
         .from("pets")
         .insert({
@@ -171,8 +184,9 @@ Deno.serve(async (req) => {
       status: 400,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
-  } catch (err) {
-    return new Response(JSON.stringify({ error: String(err) }), {
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : (typeof err === "object" && err !== null && "message" in err ? String((err as { message: unknown }).message) : JSON.stringify(err));
+    return new Response(JSON.stringify({ error: msg }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
