@@ -65,6 +65,20 @@ Deno.serve(async (req) => {
         }),
       });
       result = pushRes.ok ? "push_dispatched" : `push_error_${pushRes.status}`;
+    } else if (actionType === "send_resend_digest" && resendKey) {
+      const toEmail = String(action.email ?? "demo@petkind.app");
+      const msg = String(action.message ?? "PetKind AAHA/AVMA Reminder: You have pet medications or vaccines due within 7 days.");
+      const mailRes = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          from: "PetKind Care <onboarding@resend.dev>",
+          to: [toEmail],
+          subject: "PetKind AAHA/AVMA Care Reminder Digest",
+          html: `<p>${msg}</p><p>Open PetKind to mark reminders complete or ask SparkyAI.</p>`,
+        }),
+      });
+      result = mailRes.ok ? "email_digest_sent" : `email_error_${mailRes.status}`;
     } else if (actionType === "promote_species_template" && action.species) {
       const sp = String(action.species).toLowerCase();
       await supabase.from("nutrition_guides").insert({
@@ -227,6 +241,18 @@ Deno.serve(async (req) => {
       status: "pending_approval",
       payload: { count: dueReminders!.length },
     });
+    if (resendKey) {
+      actions.push({
+        id: "agent-5-resend",
+        agent: "5. Meds & Vaccine Adherence (Email)",
+        actionType: "send_resend_digest",
+        title: `Send Resend email digest for ${dueReminders!.length} due reminder(s)`,
+        detail: "Delivers AAHA/AVMA due medication & vaccine summary to user email via Resend.",
+        requiresApproval: true,
+        status: "pending_approval",
+        payload: { count: dueReminders!.length },
+      });
+    }
   }
 
   // 5. Stripe User Entitlements Check
