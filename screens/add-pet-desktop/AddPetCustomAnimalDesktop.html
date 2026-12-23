@@ -114,7 +114,7 @@
           <section aria-labelledby="desktop-premium-heading" class="flex flex-col gap-3">
             <div class="flex items-center justify-between gap-2">
               <h2 id="desktop-premium-heading" class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Exotic &amp; Other Legally Owned Pets</h2>
-              <span class="shrink-0 rounded-full bg-premium text-on-premium px-3 py-0.5 font-label text-label-sm" data-design-text-token="label-sm">$5 one-time Plus</span>
+              <button id="unlockPlusBtnDesktop" type="button" class="shrink-0 rounded-full bg-premium hover:opacity-90 text-on-premium px-3.5 py-1 font-label text-label-sm transition-opacity" data-design-text-token="label-sm">Unlock $5 one-time</button>
             </div>
 
             <div class="grid grid-cols-2 gap-4 items-stretch">
@@ -251,6 +251,57 @@
           btn.disabled = false;
         }
       });
+      const unlockBtn = document.getElementById("unlockPlusBtnDesktop");
+      const STRIPE_ENDPOINT = "https://ocbwsdhpccpeovhpnqus.supabase.co/functions/v1/stripe-entitlements";
+      const userId = localStorage.getItem("petkind_user_id") || (() => {
+        const id = "pk_" + Math.random().toString(36).slice(2, 10);
+        localStorage.setItem("petkind_user_id", id);
+        return id;
+      })();
+
+      if (new URLSearchParams(window.location.search).get("unlocked") === "1") {
+        localStorage.setItem("petkind_plus_unlocked", "1");
+        fetch(STRIPE_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "verify-unlock", user_id: userId }),
+        }).catch(() => {});
+      }
+
+      if (unlockBtn) {
+        if (localStorage.getItem("petkind_plus_unlocked") === "1") {
+          unlockBtn.textContent = "PetKind Plus Unlocked";
+        }
+        unlockBtn.addEventListener("click", async () => {
+          if (localStorage.getItem("petkind_plus_unlocked") === "1") return;
+          unlockBtn.disabled = true;
+          unlockBtn.textContent = "Opening Stripe...";
+          try {
+            const base = window.location.href.split("?")[0];
+            const res = await fetch(STRIPE_ENDPOINT, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                action: "create-checkout",
+                user_id: userId,
+                success_url: base + "?unlocked=1",
+                cancel_url: base + "?canceled=1",
+              }),
+            });
+            const data = await res.json();
+            if (data.url) {
+              window.location.href = data.url;
+            } else {
+              unlockBtn.textContent = "Retry $5 Unlock";
+            }
+          } catch (err) {
+            if (window.Sentry) window.Sentry.captureException(err);
+            unlockBtn.textContent = "Retry $5 Unlock";
+          } finally {
+            unlockBtn.disabled = false;
+          }
+        });
+      }
     })();
   </script>
 </body>
