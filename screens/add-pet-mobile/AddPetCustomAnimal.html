@@ -171,6 +171,15 @@
             <input id="feedSparkyCheckbox" type="checkbox" checked class="w-5 h-5 rounded border-light-outline-variant text-light-tertiary focus:ring-light-tertiary" />
           </label>
 
+          <div class="rounded-lg bg-light-surface-container-low border border-light-outline-variant p-3 flex items-center gap-3">
+            <img id="petPhotoPreview" src="../../images/petkind_logo.jpg" alt="Pet photo preview" class="w-12 h-12 rounded-md object-cover shrink-0 border border-light-outline-variant" />
+            <div class="flex-1 min-w-0">
+              <label for="petPhotoInput" class="font-label text-label-sm text-light-primary cursor-pointer hover:underline block">Upload Custom Pet Photo</label>
+              <p id="petPhotoStatus" class="font-body text-body-md text-light-on-surface-variant">Optional · JPG or PNG</p>
+              <input id="petPhotoInput" type="file" accept="image/*" class="sr-only" />
+            </div>
+          </div>
+
           <button
             id="saveCustomPetBtn"
             data-component-id="button-primary"
@@ -212,6 +221,26 @@
   </div>
   <script>
     (() => {
+      const photoInput = document.getElementById("petPhotoInput");
+      const photoPreview = document.getElementById("petPhotoPreview");
+      const photoStatus = document.getElementById("petPhotoStatus");
+      let uploadedPhotoData = "";
+      if (photoInput && photoPreview) {
+        photoInput.addEventListener("change", () => {
+          const file = photoInput.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            uploadedPhotoData = String(reader.result || "");
+            if (uploadedPhotoData) {
+              photoPreview.src = uploadedPhotoData;
+              if (photoStatus) photoStatus.textContent = file.name;
+            }
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
       const btn = document.getElementById("saveCustomPetBtn");
       const label = document.getElementById("saveCustomPetLabel");
       if (!btn || !label) return;
@@ -219,12 +248,13 @@
         btn.disabled = true;
         label.textContent = "Saving & Feeding SparkyAI...";
         try {
+          const petName = document.getElementById("petNameInput")?.value || "";
           const res = await fetch("https://ocbwsdhpccpeovhpnqus.supabase.co/functions/v1/pet-records", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               action: "create-pet",
-              name: document.getElementById("petNameInput")?.value || "",
+              name: petName,
               habitat: document.getElementById("petHabitatInput")?.value || "",
               cadence: document.getElementById("petCadenceInput")?.value || "",
               notes: document.getElementById("petNotesInput")?.value || "",
@@ -232,6 +262,13 @@
             }),
           });
           const data = await res.json();
+          if (data.ok && uploadedPhotoData && petName) {
+            try {
+              const photos = JSON.parse(localStorage.getItem("petkind_pet_photos") || "{}");
+              photos[petName.split("—")[0].trim().toLowerCase()] = uploadedPhotoData;
+              localStorage.setItem("petkind_pet_photos", JSON.stringify(photos));
+            } catch {}
+          }
           label.textContent = data.ok
             ? (data.sparkyIndexed ? "Saved & Fed to SparkyAI" : "Saved to Supabase")
             : "Retry Save";
