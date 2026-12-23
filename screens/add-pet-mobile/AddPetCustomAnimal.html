@@ -141,26 +141,26 @@
           <span class="rounded-full bg-premium text-on-premium px-2.5 py-0.5 font-label text-label-sm shrink-0" data-design-text-token="label-sm">$5 one-time</span>
         </div>
 
-        <form class="flex flex-col gap-3.5">
+        <form id="customPetForm" class="flex flex-col gap-3.5">
           <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-1">
             <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Pet Name &amp; Species</span>
-            <input type="text" value="Pip — Axolotl (Ambystoma mexicanum)" class="w-full rounded-md bg-light-surface border border-light-outline-variant px-3.5 py-2 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary" />
+            <input id="petNameInput" type="text" value="Pip — Axolotl (Ambystoma mexicanum)" class="w-full rounded-md bg-light-surface border border-light-outline-variant px-3.5 py-2 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary" />
           </label>
 
           <div class="grid grid-cols-2 gap-3">
             <label class="flex flex-col gap-1">
               <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Temp / Habitat</span>
-              <input type="text" value="60–64°F Coldwater" class="w-full rounded-md bg-light-surface border border-light-outline-variant px-3 py-2 font-mono text-mono-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary" />
+              <input id="petHabitatInput" type="text" value="60–64°F Coldwater" class="w-full rounded-md bg-light-surface border border-light-outline-variant px-3 py-2 font-mono text-mono-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary" />
             </label>
             <label class="flex flex-col gap-1">
               <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Feeding Cadence</span>
-              <input type="text" value="Every 2–3 days" class="w-full rounded-md bg-light-surface border border-light-outline-variant px-3 py-2 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary" />
+              <input id="petCadenceInput" type="text" value="Every 2–3 days" class="w-full rounded-md bg-light-surface border border-light-outline-variant px-3 py-2 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary" />
             </label>
           </div>
 
           <label class="flex flex-col gap-1">
             <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Custom Diet &amp; Care Notes</span>
-            <textarea rows="3" class="w-full rounded-md bg-light-surface border border-light-outline-variant px-3.5 py-2 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">Earthworms &amp; sinking carnivore pellets. Keep tank unheated, 20% weekly water change, no gravel substrate.</textarea>
+            <textarea id="petNotesInput" rows="3" class="w-full rounded-md bg-light-surface border border-light-outline-variant px-3.5 py-2 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">Earthworms &amp; sinking carnivore pellets. Keep tank unheated, 20% weekly water change, no gravel substrate.</textarea>
           </label>
 
           <label class="flex items-center justify-between gap-3 rounded-lg bg-light-surface-container-low p-3 cursor-pointer">
@@ -168,21 +168,56 @@
               <span class="material-symbols-outlined text-light-tertiary text-title-lg" aria-hidden="true">auto_awesome</span>
               <span class="font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">Feed custom info into SparkyAI</span>
             </div>
-            <input type="checkbox" checked class="w-5 h-5 rounded border-light-outline-variant text-light-tertiary focus:ring-light-tertiary" />
+            <input id="feedSparkyCheckbox" type="checkbox" checked class="w-5 h-5 rounded border-light-outline-variant text-light-tertiary focus:ring-light-tertiary" />
           </label>
 
           <button
+            id="saveCustomPetBtn"
             data-component-id="button-primary"
             data-component-type="button"
             data-component-variant="primary"
             type="button"
             class="mt-1 w-full inline-flex items-center justify-center gap-2 rounded-full bg-light-primary-container hover:bg-light-primary text-light-on-primary-container px-6 py-3.5 font-label text-label-lg transition-colors duration-state-change ease-state-change"
           >
-            <span data-design-text-token="label-lg">Save Custom Animal ($5 one-time Plan)</span>
+            <span id="saveCustomPetLabel" data-design-text-token="label-lg">Save Custom Animal ($5 one-time Plan)</span>
           </button>
         </form>
       </section>
     </main>
   </div>
+  <script>
+    (() => {
+      const btn = document.getElementById("saveCustomPetBtn");
+      const label = document.getElementById("saveCustomPetLabel");
+      if (!btn || !label) return;
+      btn.addEventListener("click", async () => {
+        btn.disabled = true;
+        label.textContent = "Saving & Feeding SparkyAI...";
+        try {
+          const res = await fetch("https://ocbwsdhpccpeovhpnqus.supabase.co/functions/v1/pet-records", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "create-pet",
+              name: document.getElementById("petNameInput")?.value || "",
+              habitat: document.getElementById("petHabitatInput")?.value || "",
+              cadence: document.getElementById("petCadenceInput")?.value || "",
+              notes: document.getElementById("petNotesInput")?.value || "",
+              feedToSparky: Boolean(document.getElementById("feedSparkyCheckbox")?.checked),
+            }),
+          });
+          const data = await res.json();
+          label.textContent = data.ok
+            ? (data.sparkyIndexed ? "Saved & Fed to SparkyAI" : "Saved to Supabase")
+            : "Retry Save";
+        } catch (err) {
+          if (window.Sentry) window.Sentry.captureException(err);
+          label.textContent = "Retry Save";
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    })();
+  </script>
 </body>
 </html>
