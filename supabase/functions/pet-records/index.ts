@@ -47,6 +47,18 @@ Deno.serve(async (req) => {
       });
     }
 
+    if (action === "list-guides") {
+      const { data, error } = await supabase
+        .from("nutrition_guides")
+        .select("id, species, topic, safety_level, summary, source_credit")
+        .order("species", { ascending: true })
+        .limit(20);
+      if (error) throw error;
+      return new Response(JSON.stringify({ ok: true, guides: data ?? [] }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     if (action === "send-magic-link") {
       const email = String(body.email ?? "").trim().toLowerCase();
       if (!email || !email.includes("@")) {
