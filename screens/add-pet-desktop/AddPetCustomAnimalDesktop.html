@@ -207,6 +207,15 @@
               <textarea id="petNotesDesktop" rows="4" class="w-full rounded-md bg-light-surface border border-light-outline-variant px-3.5 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">Earthworms &amp; sinking carnivore pellets. Keep tank unheated, 20% weekly water change, fine sand or bare bottom only.</textarea>
             </label>
 
+            <div class="rounded-lg bg-light-surface-container-low border border-light-outline-variant p-3 flex items-center gap-3">
+              <img id="petPhotoPreviewDesktop" src="../../images/petkind_logo.jpg" alt="Pet photo preview" class="w-12 h-12 rounded-md object-cover shrink-0 border border-light-outline-variant" />
+              <div class="flex-1 min-w-0">
+                <label for="petPhotoInputDesktop" class="font-label text-label-sm text-light-primary cursor-pointer hover:underline block">Upload Custom Pet Photo</label>
+                <p id="petPhotoStatusDesktop" class="font-body text-body-md text-light-on-surface-variant">Optional · JPG or PNG</p>
+                <input id="petPhotoInputDesktop" type="file" accept="image/*" class="sr-only" />
+              </div>
+            </div>
+
             <button
               id="saveCustomPetBtnDesktop"
               type="button"
@@ -221,6 +230,26 @@
   </div>
   <script>
     (() => {
+      const photoInput = document.getElementById("petPhotoInputDesktop");
+      const photoPreview = document.getElementById("petPhotoPreviewDesktop");
+      const photoStatus = document.getElementById("petPhotoStatusDesktop");
+      let uploadedPhotoData = "";
+      if (photoInput && photoPreview) {
+        photoInput.addEventListener("change", () => {
+          const file = photoInput.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            uploadedPhotoData = String(reader.result || "");
+            if (uploadedPhotoData) {
+              photoPreview.src = uploadedPhotoData;
+              if (photoStatus) photoStatus.textContent = file.name;
+            }
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
       const btn = document.getElementById("saveCustomPetBtnDesktop");
       const label = document.getElementById("saveCustomPetLabelDesktop");
       if (!btn || !label) return;
@@ -228,12 +257,13 @@
         btn.disabled = true;
         label.textContent = "Saving & Feeding SparkyAI...";
         try {
+          const petName = document.getElementById("petNameDesktop")?.value || "";
           const res = await fetch("https://ocbwsdhpccpeovhpnqus.supabase.co/functions/v1/pet-records", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               action: "create-pet",
-              name: document.getElementById("petNameDesktop")?.value || "",
+              name: petName,
               habitat: document.getElementById("petHabitatDesktop")?.value || "",
               cadence: document.getElementById("petCadenceDesktop")?.value || "",
               notes: document.getElementById("petNotesDesktop")?.value || "",
@@ -241,6 +271,13 @@
             }),
           });
           const data = await res.json();
+          if (data.ok && uploadedPhotoData && petName) {
+            try {
+              const photos = JSON.parse(localStorage.getItem("petkind_pet_photos") || "{}");
+              photos[petName.split("—")[0].trim().toLowerCase()] = uploadedPhotoData;
+              localStorage.setItem("petkind_pet_photos", JSON.stringify(photos));
+            } catch {}
+          }
           label.textContent = data.ok
             ? (data.sparkyIndexed ? "Saved & Fed to SparkyAI" : "Saved to Supabase")
             : "Retry Save";
