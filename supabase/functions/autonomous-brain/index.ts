@@ -106,12 +106,26 @@ Deno.serve(async (req) => {
     status: "auto_executed",
   });
 
+  // 1b. Feed & sync all core PetKind app info into Sparky RAG knowledge base
+  const appKnowledge = [
+    { source_label: "App Overview & Pricing", content: "PetKind is free forever for dogs and cats. PetKind Plus is a $5 one-time unlock for unlimited pets and exotic species (Bearded Dragon, Rabbit, Axolotl, Cockatiel, Leopard Gecko, Sugar Glider) plus custom animal builder." },
+    { source_label: "WSAVA & AAHA/AVMA Core Rules", content: "WSAVA RER = 70 * (weight_kg ^ 0.75) kcal/day for dogs and cats; keep treats under 10% of daily calories. AAHA/AVMA puppy/kitten vaccine boosters are spaced every 3-4 weeks; gaps >6 weeks require restarting the series." },
+    { source_label: "ASPCA 2025 & ER Triage", content: "ASPCA Animal Poison Control (888) 426-4435 (24/7). Top toxins: OTC pain/skin creams, xylitol (birch sugar), grapes/raisins, lilies (fatal to cats), PTFE non-stick fumes & avocado (fatal to birds), permethrin (cats), gravel impaction (axolotls). OpenStreetMap Overpass vet-clinic-finder locates 24/7 ER hospitals." },
+    { source_label: "Exotic Species Husbandry (ARAV/AAV/AEMV)", content: "Bearded Dragon: UVB 10.0, basking 100-105F. Rabbit: 80% timothy hay, GI stasis is an ER. Axolotl: 60-64F cold water, bare-bottom/fine sand only. Cockatiel: pellets + veg, zero PTFE/teflon. Leopard Gecko: 88-92F warm hide, calcium+D3. Sugar Glider: Leadbeater/HPW diet, 24:1 Ca:P ratio." }
+  ];
+  const { data: existingLabels } = await supabase.from("sparky_knowledge_chunks").select("source_label").in("source_label", appKnowledge.map((k) => k.source_label));
+  const haveLabels = new Set((existingLabels ?? []).map((r) => r.source_label));
+  const missingKnowledge = appKnowledge.filter((k) => !haveLabels.has(k.source_label));
+  if (missingKnowledge.length > 0) {
+    await supabase.from("sparky_knowledge_chunks").insert(missingKnowledge);
+  }
+
   // 2. Agent 2: Sparky RAG Self-Healing (Auto-backfill any null embeddings via Gemini)
   const { data: unembedded } = await supabase
     .from("sparky_knowledge_chunks")
     .select("id, content, source_label")
     .is("embedding", null)
-    .limit(5);
+    .limit(10);
 
   let backfilledCount = 0;
   if (geminiKey && (unembedded?.length ?? 0) > 0) {
@@ -294,6 +308,24 @@ Deno.serve(async (req) => {
     status: "ok",
     summary,
   });
+
+  if (posthogKey) {
+    try {
+      await fetch("https://us.i.posthog.com/capture/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(2500),
+        body: JSON.stringify({
+          api_key: posthogKey,
+          event: "autonomous_brain_run",
+          distinct_id: "petkind-autonomous-brain",
+          properties: { summary, pendingApprovalsCount: pendingApprovals.length, backfilledCount },
+        }),
+      });
+    } catch {
+      // Non-blocking telemetry
+    }
+  }
 
   return new Response(
     JSON.stringify({
