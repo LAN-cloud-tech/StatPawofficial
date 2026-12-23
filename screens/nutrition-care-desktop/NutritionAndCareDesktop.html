@@ -501,6 +501,11 @@
 
       const weightInput = document.getElementById("desktopCareWeightInput");
       const portionResult = document.getElementById("desktopCarePortionResult");
+      try {
+        const activePet = JSON.parse(localStorage.getItem("petkind_active_pet") || "null");
+        const m = activePet?.weight_lbs || (activePet?.summary || "").match(/([\d.]+)\s*lbs/i)?.[1];
+        if (m && weightInput) weightInput.value = String(Math.round(Number(m)));
+      } catch {}
       const updatePortion = () => {
         const lbs = Math.max(1, Number(weightInput?.value || 45));
         const kcal = Math.round(lbs * 25);
