@@ -106,32 +106,134 @@
             <h2 class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Medication &amp; Vaccine Schedule</h2>
             <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">AVMA Guidelines</span>
           </div>
-          <div class="divide-y divide-light-outline-variant">
-            <div class="py-3 flex items-center justify-between gap-3">
-              <div>
-                <p class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Heartworm, Flea &amp; Tick Chew</p>
-                <p class="font-body text-body-md text-light-on-surface-variant tabular-nums" data-design-text-token="body-md">Barnaby · Due Jan 1 (Monthly)</p>
+
+          <form id="addReminderFormDesktop" class="rounded-lg bg-light-surface-container-low border border-light-outline-variant p-3 flex items-center gap-2">
+            <input id="reminderTitleDesktop" type="text" placeholder="Add med or vaccine reminder..." class="flex-1 min-w-0 rounded-md bg-light-surface border border-light-outline-variant px-3 py-1.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary" />
+            <input id="reminderDateDesktop" type="date" class="rounded-md bg-light-surface border border-light-outline-variant px-2.5 py-1.5 font-mono text-mono-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary" />
+            <button id="addReminderBtnDesktop" type="submit" class="shrink-0 rounded-full bg-light-primary-container hover:bg-light-primary text-light-on-primary-container px-4 py-1.5 font-label text-label-sm transition-colors duration-state-change ease-state-change">Add</button>
+          </form>
+
+          <div id="remindersListDesktop" class="divide-y divide-light-outline-variant">
+            <label class="py-3 flex items-center justify-between gap-3 cursor-pointer">
+              <div class="flex items-center gap-3">
+                <input type="checkbox" class="reminder-toggle w-5 h-5 rounded border-light-outline-variant text-light-primary focus:ring-light-primary" />
+                <div>
+                  <p class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Heartworm, Flea &amp; Tick Chew</p>
+                  <p class="font-body text-body-md text-light-on-surface-variant tabular-nums" data-design-text-token="body-md">Barnaby · Due Jan 1 (Monthly)</p>
+                </div>
               </div>
-              <span class="shrink-0 rounded-full bg-warning text-on-warning px-2.5 py-0.5 font-label text-label-sm" data-design-text-token="label-sm">Upcoming</span>
-            </div>
-            <div class="py-3 flex items-center justify-between gap-3">
-              <div>
-                <p class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Rabies &amp; DHPP Booster</p>
-                <p class="font-body text-body-md text-light-on-surface-variant tabular-nums" data-design-text-token="body-md">Barnaby · Current through Oct 2027</p>
+              <span class="status-pill shrink-0 rounded-full bg-warning text-on-warning px-2.5 py-0.5 font-label text-label-sm" data-design-text-token="label-sm">Upcoming</span>
+            </label>
+            <label class="py-3 flex items-center justify-between gap-3 cursor-pointer">
+              <div class="flex items-center gap-3">
+                <input type="checkbox" checked class="reminder-toggle w-5 h-5 rounded border-light-outline-variant text-light-primary focus:ring-light-primary" />
+                <div>
+                  <p class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Rabies &amp; DHPP Booster</p>
+                  <p class="font-body text-body-md text-light-on-surface-variant tabular-nums" data-design-text-token="body-md">Barnaby · Current through Oct 2027</p>
+                </div>
               </div>
-              <span class="shrink-0 rounded-full bg-success text-on-success px-2.5 py-0.5 font-label text-label-sm" data-design-text-token="label-sm">Current</span>
-            </div>
-            <div class="py-3 flex items-center justify-between gap-3">
-              <div>
-                <p class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">UVB Bulb Output Check</p>
-                <p class="font-body text-body-md text-light-on-surface-variant tabular-nums" data-design-text-token="body-md">Saffron (Bearded Dragon) · Replace every 6 mo</p>
+              <span class="status-pill shrink-0 rounded-full bg-success text-on-success px-2.5 py-0.5 font-label text-label-sm" data-design-text-token="label-sm">Current</span>
+            </label>
+            <label class="py-3 flex items-center justify-between gap-3 cursor-pointer">
+              <div class="flex items-center gap-3">
+                <input type="checkbox" checked class="reminder-toggle w-5 h-5 rounded border-light-outline-variant text-light-primary focus:ring-light-primary" />
+                <div>
+                  <p class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">UVB Bulb Output Check</p>
+                  <p class="font-body text-body-md text-light-on-surface-variant tabular-nums" data-design-text-token="body-md">Saffron (Bearded Dragon) · Replace every 6 mo</p>
+                </div>
               </div>
-              <span class="shrink-0 rounded-full bg-success text-on-success px-2.5 py-0.5 font-label text-label-sm" data-design-text-token="label-sm">Active</span>
-            </div>
+              <span class="status-pill shrink-0 rounded-full bg-success text-on-success px-2.5 py-0.5 font-label text-label-sm" data-design-text-token="label-sm">Active</span>
+            </label>
           </div>
         </section>
       </main>
     </div>
   </div>
+  <script>
+    (() => {
+      const ENDPOINT = "https://ocbwsdhpccpeovhpnqus.supabase.co/functions/v1/pet-records";
+      const form = document.getElementById("addReminderFormDesktop");
+      const titleInput = document.getElementById("reminderTitleDesktop");
+      const dateInput = document.getElementById("reminderDateDesktop");
+      const list = document.getElementById("remindersListDesktop");
+
+      function renderRow(r) {
+        const done = Boolean(r.completed_at);
+        const label = document.createElement("label");
+        label.className = "py-3 flex items-center justify-between gap-3 cursor-pointer";
+        label.innerHTML = `
+          <div class="flex items-center gap-3">
+            <input type="checkbox" ${done ? "checked" : ""} data-id="${r.id}" class="reminder-toggle w-5 h-5 rounded border-light-outline-variant text-light-primary focus:ring-light-primary" />
+            <div>
+              <p class="font-title text-title-md text-light-on-surface">${r.title}</p>
+              <p class="font-body text-body-md text-light-on-surface-variant tabular-nums">Due ${r.due_date || "Upcoming"} · ${r.category || "preventative"}</p>
+            </div>
+          </div>
+          <span class="status-pill shrink-0 rounded-full ${done ? "bg-success text-on-success" : "bg-warning text-on-warning"} px-2.5 py-0.5 font-label text-label-sm">${done ? "Done" : "Upcoming"}</span>
+        `;
+        return label;
+      }
+
+      list.addEventListener("change", async (e) => {
+        const cb = e.target.closest(".reminder-toggle");
+        if (!cb) return;
+        const row = cb.closest("label");
+        const pill = row?.querySelector(".status-pill");
+        const done = cb.checked;
+        if (pill) {
+          pill.textContent = done ? "Done" : "Upcoming";
+          pill.className = `status-pill shrink-0 rounded-full ${done ? "bg-success text-on-success" : "bg-warning text-on-warning"} px-2.5 py-0.5 font-label text-label-sm`;
+        }
+        const id = cb.getAttribute("data-id");
+        if (id) {
+          await fetch(ENDPOINT, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "toggle-reminder", id, done }),
+          }).catch((err) => window.Sentry && window.Sentry.captureException(err));
+        }
+      });
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const title = titleInput.value.trim();
+        if (!title) return;
+        const btn = document.getElementById("addReminderBtnDesktop");
+        btn.disabled = true;
+        btn.textContent = "Saving...";
+        try {
+          const res = await fetch(ENDPOINT, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "add-reminder", title, due_date: dateInput.value || undefined }),
+          });
+          const data = await res.json();
+          if (data.ok && data.reminder) {
+            list.prepend(renderRow(data.reminder));
+            titleInput.value = "";
+          }
+        } catch (err) {
+          if (window.Sentry) window.Sentry.captureException(err);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Add";
+        }
+      });
+
+      fetch(ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "list-reminders" }),
+      })
+        .then((r) => r.json())
+        .then((data) => {
+          if (data.ok && Array.isArray(data.reminders) && data.reminders.length > 0) {
+            list.innerHTML = "";
+            data.reminders.forEach((r) => list.appendChild(renderRow(r)));
+          }
+        })
+        .catch(() => {});
+    })();
+  </script>
 </body>
 </html>
