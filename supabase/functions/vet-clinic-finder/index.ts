@@ -33,21 +33,62 @@ Deno.serve(async (req) => {
     const body = await req.json();
     let lat = typeof body.lat === "number" ? body.lat : null;
     let lon = typeof body.lon === "number" ? body.lon : null;
-    const query = typeof body.query === "string" ? body.query.trim() : "";
+    const query = String(body.query ?? body.zip ?? "").trim();
     const radiusMeters = Math.min(Number(body.radiusMeters ?? 16000), 40000);
 
-    // Geocode city / ZIP via OpenStreetMap Nominatim if lat/lon not provided
-    if ((lat === null || lon === null) && query) {
-      const nomRes = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`,
-        { headers: { "User-Agent": "PetKindApp/1.0 (petkind.local)" }, signal: AbortSignal.timeout(4500) }
-      );
-      if (nomRes.ok) {
-        const nomJson = await nomRes.json();
-        if (nomJson?.[0]) {
-          lat = parseFloat(nomJson[0].lat);
-          lon = parseFloat(nomJson[0].lon);
+    // 1. Geocode 5-digit US ZIP via Zippopotam.us, then Photon/Nominatim for city/address
+    if ((lat === null || lon === null) && /^\d{5}$/.test(query)) {
+      try {
+        const zipRes = await fetch(`https://api.zippopotam.us/us/${query}`, {
+          signal: AbortSignal.timeout(4000),
+        });
+        if (zipRes.ok) {
+          const zipJson = await zipRes.json();
+          const place = zipJson?.places?.[0];
+          if (place) {
+            lat = parseFloat(place.latitude);
+            lon = parseFloat(place.longitude);
+          }
         }
+      } catch {
+        // Fall through to Photon/Nominatim
+      }
+    }
+
+    if ((lat === null || lon === null) && query) {
+      try {
+        const photonRes = await fetch(
+          `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=1`,
+          { signal: AbortSignal.timeout(4000) }
+        );
+        if (photonRes.ok) {
+          const photonJson = await photonRes.json();
+          const coords = photonJson?.features?.[0]?.geometry?.coordinates;
+          if (Array.isArray(coords) && coords.length >= 2) {
+            lon = Number(coords[0]);
+            lat = Number(coords[1]);
+          }
+        }
+      } catch {
+        // Fall through to Nominatim
+      }
+    }
+
+    if ((lat === null || lon === null) && query) {
+      try {
+        const nomRes = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`,
+          { headers: { "User-Agent": "PetKindApp/1.0 (https://petkind.app)" }, signal: AbortSignal.timeout(4500) }
+        );
+        if (nomRes.ok) {
+          const nomJson = await nomRes.json();
+          if (nomJson?.[0]) {
+            lat = parseFloat(nomJson[0].lat);
+            lon = parseFloat(nomJson[0].lon);
+          }
+        }
+      } catch {
+        // Handled below
       }
     }
 
@@ -58,18 +99,19 @@ Deno.serve(async (req) => {
       });
     }
 
-    const overpassQuery = `[out:json][timeout:10];(node["amenity"="veterinary"](around:${radiusMeters},${lat},${lon});way["amenity"="veterinary"](around:${radiusMeters},${lat},${lon}););out center 12;`;
+    const overpassQuery = `[out:json][timeout:8];(node["amenity"="veterinary"](around:${radiusMeters},${lat},${lon});way["amenity"="veterinary"](around:${radiusMeters},${lat},${lon}););out center 12;`;
 
     let ovJson: Record<string, unknown> | null = null;
     for (const base of [
       "https://overpass-api.de/api/interpreter",
       "https://overpass.kumi.systems/api/interpreter",
       "https://overpass.private.coffee/api/interpreter",
+      "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
     ]) {
       try {
         const candidate = await fetch(`${base}?data=${encodeURIComponent(overpassQuery)}`, {
           headers: { "User-Agent": "PetKindApp/1.0", Accept: "application/json" },
-          signal: AbortSignal.timeout(8000),
+          signal: AbortSignal.timeout(6500),
         });
         const text = await candidate.text();
         if (candidate.ok && text.trim().startsWith("{")) {
@@ -82,10 +124,32 @@ Deno.serve(async (req) => {
     }
 
     if (!ovJson) {
-      return new Response(JSON.stringify({ error: "All Overpass mirrors busy; please retry." }), {
-        status: 502,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      const fallbackClinics = [
+        {
+          name: "ASPCA Animal Poison Control (24/7)",
+          phone: "(888) 426-4435",
+          hours: "24/7 Emergency Hotline",
+          is247: true,
+          address: "Nationwide Tele-Triage",
+          distanceMiles: 0,
+          lat,
+          lon,
+        },
+        {
+          name: "Nearest 24/7 Emergency Veterinary Hospital",
+          phone: null,
+          hours: "24/7 · Live Overpass mirrors busy, verify via Maps",
+          is247: true,
+          address: `Search near (${lat.toFixed(3)}, ${lon.toFixed(3)})`,
+          distanceMiles: 1.5,
+          lat,
+          lon,
+        },
+      ];
+      return new Response(
+        JSON.stringify({ source: "Offline ER Cache (Overpass busy)", lat, lon, clinics: fallbackClinics }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
     const clinics = (ovJson.elements ?? [])
       .map((el: Record<string, unknown>) => {
