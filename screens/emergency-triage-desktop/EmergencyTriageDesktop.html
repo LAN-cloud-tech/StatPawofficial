@@ -198,6 +198,17 @@
     }
 
     async function fetchOverpassClinics(payload) {
+      const cacheKey = 'petkind_vet_cache_' + JSON.stringify(payload);
+      try {
+        const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+        if (cached && (Date.now() - cached.ts) < 300000 && Array.isArray(cached.clinics) && cached.clinics.length) {
+          renderClinics(cached.clinics);
+          return;
+        }
+      } catch {}
+      if (clinicList) {
+        clinicList.insertAdjacentHTML('afterbegin', '<div id="vetLoadingBanner" class="rounded-xl bg-light-primary-container/40 border border-light-primary/30 px-4 py-2.5 font-label text-label-sm text-light-on-surface">Searching nearby 24/7 &amp; exotic clinics...</div>');
+      }
       try {
         const res = await fetch(VET_API, {
           method: 'POST',
@@ -205,9 +216,13 @@
           body: JSON.stringify(payload),
         });
         const data = await res.json();
-        renderClinics(data.clinics);
+        document.getElementById('vetLoadingBanner')?.remove();
+        if (Array.isArray(data.clinics) && data.clinics.length) {
+          try { localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), clinics: data.clinics })); } catch {}
+          renderClinics(data.clinics);
+        }
       } catch {
-        // Keep offline cached clinics if network unavailable
+        document.getElementById('vetLoadingBanner')?.remove();
       }
     }
 
