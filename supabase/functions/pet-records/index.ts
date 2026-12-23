@@ -1,0 +1,180 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
+
+/**
+ * PetKind Live Pet & Vet Reminder Persistence Bridge
+ * - list-reminders / add-reminder / toggle-reminder -> public.vet_reminders
+ * - create-pet -> public.pets + automatic embed-sparky-context RAG indexing
+ */
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
+  }
+
+  try {
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabase = createClient(supabaseUrl, serviceKey);
+
+    const body = await req.json();
+    const action = String(body.action ?? "");
+    const userId = String(body.user_id ?? "00000000-0000-0000-0000-000000000001");
+
+    if (action === "list-reminders") {
+      const { data, error } = await supabase
+        .from("vet_reminders")
+        .select("id, pet_id, title, category, due_date, completed_at")
+        .order("due_date", { ascending: true })
+        .limit(20);
+      if (error) throw error;
+      return new Response(JSON.stringify({ ok: true, reminders: data ?? [] }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "add-reminder") {
+      const title = String(body.title ?? "").trim();
+      if (!title) {
+        return new Response(JSON.stringify({ error: "Reminder title is required" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      let petId = body.pet_id ? String(body.pet_id) : null;
+      if (!petId) {
+        const { data: existingPets } = await supabase.from("pets").select("id").limit(1);
+        if (existingPets?.[0]?.id) {
+          petId = existingPets[0].id;
+        } else {
+          const { data: seededPet, error: petErr } = await supabase
+            .from("pets")
+            .insert({ user_id: userId, name: "Barnaby", species: "dog", breed_or_morph: "Golden Retriever", weight_lbs: 64 })
+            .select("id")
+            .single();
+          if (petErr) throw petErr;
+          petId = seededPet.id;
+        }
+      }
+
+      const dueDate = String(body.due_date ?? new Date(Date.now() + 7 * 86400_000).toISOString().slice(0, 10));
+      const category = String(body.category ?? "preventative");
+      const { data: inserted, error } = await supabase
+        .from("vet_reminders")
+        .insert({ pet_id: petId, title, category, due_date: dueDate })
+        .select("id, pet_id, title, category, due_date, completed_at")
+        .single();
+      if (error) throw error;
+
+      await supabase.from("agent_audit_logs").insert({
+        agent_name: "vet-reminders",
+        status: "ok",
+        summary: `Added reminder "${title}" due ${dueDate}.`,
+      });
+
+      return new Response(JSON.stringify({ ok: true, reminder: inserted }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "toggle-reminder") {
+      const id = String(body.id ?? "").trim();
+      const done = Boolean(body.done);
+      if (!id) {
+        return new Response(JSON.stringify({ error: "Reminder id is required" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const { data: updated, error } = await supabase
+        .from("vet_reminders")
+        .update({ completed_at: done ? new Date().toISOString() : null })
+        .eq("id", id)
+        .select("id, title, completed_at")
+        .single();
+      if (error) throw error;
+
+      await supabase.from("agent_audit_logs").insert({
+        agent_name: "vet-reminders",
+        status: "ok",
+        summary: `Marked "${updated.title}" as ${done ? "done" : "upcoming"}.`,
+      });
+
+      return new Response(JSON.stringify({ ok: true, reminder: updated }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "create-pet") {
+      const rawName = String(body.name ?? "").trim();
+      if (!rawName) {
+        return new Response(JSON.stringify({ error: "Pet name is required" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const [parsedName, parsedSpecies] = rawName.includes("—")
+        ? rawName.split("—").map((s) => s.trim())
+        : [rawName, String(body.species ?? "custom").trim()];
+
+      const species = String(body.species ?? parsedSpecies ?? "custom").toLowerCase().replace(/\s+/g, "_");
+      const habitatNotes = [body.habitat, body.cadence ? `Feeding: ${body.cadence}` : null].filter(Boolean).join(" · ");
+      const dietNotes = String(body.notes ?? "").trim();
+      const weightLbs = body.weight_lbs ? Number(body.weight_lbs) : null;
+
+      const { data: pet, error } = await supabase
+        .from("pets")
+        .insert({
+          user_id: userId,
+          name: parsedName,
+          species,
+          breed_or_morph: parsedSpecies || null,
+          weight_lbs: weightLbs,
+          habitat_notes: habitatNotes || null,
+          diet_notes: dietNotes || null,
+        })
+        .select("*")
+        .single();
+      if (error) throw error;
+
+      let sparkyIndexed = false;
+      let embedResult: Record<string, unknown> | null = null;
+      if (body.feedToSparky !== false) {
+        const embRes = await fetch(`${supabaseUrl}/functions/v1/embed-sparky-context`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${serviceKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ record: pet }),
+        });
+        sparkyIndexed = embRes.ok;
+        try {
+          embedResult = await embRes.json();
+        } catch {
+          embedResult = null;
+        }
+      }
+
+      return new Response(
+        JSON.stringify({ ok: true, pet, sparkyIndexed, embedResult }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    return new Response(JSON.stringify({ error: "Unsupported action" }), {
+      status: 400,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  } catch (err) {
+    return new Response(JSON.stringify({ error: String(err) }), {
+      status: 500,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+});
