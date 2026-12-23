@@ -32,7 +32,7 @@
           <p class="font-mono text-mono-md text-light-on-surface-variant truncate" data-design-text-token="mono-md">ocbwsdhpccpeovhpnqus</p>
         </div>
       </div>
-      <span class="shrink-0 rounded-full bg-success text-on-success px-2.5 py-0.5 font-label text-label-sm" data-design-text-token="label-sm">8 Ready</span>
+      <span class="shrink-0 rounded-full bg-success text-on-success px-2.5 py-0.5 font-label text-label-sm" data-design-text-token="label-sm">10 Ready</span>
     </header>
 
     <main class="px-4 py-4 flex flex-col gap-5">
@@ -55,7 +55,7 @@
         </div>
 
         <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">
-          Free starter plan powers PetKind's database, Sparky's vector feed, auth, pet photo storage, and all 8 scheduled agents.
+          Free starter plan powers PetKind's database, Sparky's vector feed, auth, pet photo storage, and all 10 scheduled agents.
         </p>
 
         <div class="grid grid-cols-2 gap-2 text-center">
@@ -92,12 +92,12 @@
         </p>
       </section>
 
-      <!-- 8 Autonomous Agents (Collapsible for calm mobile scanning) -->
+      <!-- 10 Autonomous Agents (Collapsible for calm mobile scanning) -->
       <details class="group rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-4 shadow-sm" open>
         <summary class="flex items-center justify-between gap-2 cursor-pointer list-none">
           <div>
-            <h2 id="mobile-agents-heading" class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">8 Autonomous Agents</h2>
-            <p class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">All 8 active · Tap to collapse or inspect</p>
+            <h2 id="mobile-agents-heading" class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">10 Autonomous Agents</h2>
+            <p class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">All 10 active · Tap to collapse or inspect</p>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
             <span class="rounded-full bg-success text-on-success px-2.5 py-0.5 font-label text-label-sm" data-design-text-token="label-sm">Refreshed</span>
@@ -166,6 +166,22 @@
             <div class="min-w-0">
               <p class="font-title text-title-md text-light-on-surface truncate" data-design-text-token="title-md">8. Multi-Pet Conflict</p>
               <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Lilies, PTFE &amp; permethrin · On edit</p>
+            </div>
+            <span class="shrink-0 font-label text-label-sm text-success" data-design-text-token="label-sm">Active</span>
+          </div>
+
+          <div class="py-2.5 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="font-title text-title-md text-light-on-surface truncate" data-design-text-token="title-md">9. Improvement Scout &amp; Relay</p>
+              <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Finds &amp; relays tasks · Approval-gated</p>
+            </div>
+            <span class="shrink-0 font-label text-label-sm text-light-primary" data-design-text-token="label-sm">Gated</span>
+          </div>
+
+          <div class="py-2.5 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="font-title text-title-md text-light-on-surface truncate" data-design-text-token="title-md">10. UI &amp; Experience Improver</p>
+              <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Fluidity, parity &amp; UX · On approval</p>
             </div>
             <span class="shrink-0 font-label text-label-sm text-success" data-design-text-token="label-sm">Active</span>
           </div>
@@ -263,19 +279,36 @@
           } else {
             pending.forEach((a) => {
               const row = document.createElement("div");
-              row.className = "rounded-lg bg-light-surface-container-low p-3 flex items-center justify-between gap-2";
-              row.innerHTML = `<div class="min-w-0"><p class="font-title text-title-md text-light-on-surface">${a.title}</p><p class="font-body text-body-md text-light-on-surface-variant">${a.detail}</p></div>`;
+              row.className = "rounded-lg bg-light-surface-container-low p-3 flex flex-col gap-2";
+              row.innerHTML = `<div class="min-w-0"><p class="font-title text-title-md text-light-on-surface">${a.agent}: ${a.title}</p><p class="font-body text-body-md text-light-on-surface-variant">${a.detail}</p></div>`;
+              const btnWrap = document.createElement("div");
+              btnWrap.className = "flex items-center justify-end gap-2";
+              const holdBtn = document.createElement("button");
+              holdBtn.type = "button";
+              holdBtn.className = "rounded-full bg-light-surface-container border border-light-outline-variant text-light-on-surface-variant px-3 py-1 font-label text-label-sm";
+              holdBtn.textContent = "Hold";
               const appBtn = document.createElement("button");
               appBtn.type = "button";
-              appBtn.className = "shrink-0 rounded-full bg-light-primary-container hover:bg-light-primary text-light-on-primary-container px-3 py-1 font-label text-label-sm";
-              appBtn.textContent = "Approve";
+              appBtn.className = "rounded-full bg-light-primary-container hover:bg-light-primary text-light-on-primary-container px-3 py-1 font-label text-label-sm";
+              appBtn.textContent = "Approve & Relay";
               appBtn.addEventListener("click", async () => {
                 appBtn.disabled = true;
-                appBtn.textContent = "Approving...";
-                await fetch(BRAIN, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ approveAction: { actionType: a.actionType, ...(a.payload || {}) } }) });
-                appBtn.textContent = "Approved";
+                holdBtn.disabled = true;
+                appBtn.textContent = "Relaying...";
+                await fetch(BRAIN, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ approveAction: { actionType: a.actionType, title: a.title, ...(a.payload || {}) } }) });
+                appBtn.textContent = "Relayed ✓";
+                holdBtn.remove();
               });
-              row.appendChild(appBtn);
+              holdBtn.addEventListener("click", async () => {
+                appBtn.disabled = true;
+                holdBtn.disabled = true;
+                await fetch(BRAIN, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rejectAction: { actionType: a.actionType, title: a.title } }) });
+                holdBtn.textContent = "Held";
+                appBtn.remove();
+              });
+              btnWrap.appendChild(holdBtn);
+              btnWrap.appendChild(appBtn);
+              row.appendChild(btnWrap);
               list.appendChild(row);
             });
           }
