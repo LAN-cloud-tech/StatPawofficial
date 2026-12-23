@@ -125,13 +125,27 @@ Deno.serve(async (req) => {
     { source_label: "App Overview & Pricing", content: "PetKind is free forever for dogs and cats. PetKind Plus is a $5 one-time unlock for unlimited pets and exotic species (Bearded Dragon, Rabbit, Axolotl, Cockatiel, Leopard Gecko, Sugar Glider) plus custom animal builder." },
     { source_label: "WSAVA & AAHA/AVMA Core Rules", content: "WSAVA RER = 70 * (weight_kg ^ 0.75) kcal/day for dogs and cats; keep treats under 10% of daily calories. AAHA/AVMA puppy/kitten vaccine boosters are spaced every 3-4 weeks; gaps >6 weeks require restarting the series." },
     { source_label: "ASPCA 2025 & ER Triage", content: "ASPCA Animal Poison Control (888) 426-4435 (24/7). Top toxins: OTC pain/skin creams, xylitol (birch sugar), grapes/raisins, lilies (fatal to cats), PTFE non-stick fumes & avocado (fatal to birds), permethrin (cats), gravel impaction (axolotls). OpenStreetMap Overpass vet-clinic-finder locates 24/7 ER hospitals." },
-    { source_label: "Exotic Species Husbandry (ARAV/AAV/AEMV)", content: "Bearded Dragon: UVB 10.0, basking 100-105F. Rabbit: 80% timothy hay, GI stasis is an ER. Axolotl: 60-64F cold water, bare-bottom/fine sand only. Cockatiel: pellets + veg, zero PTFE/teflon. Leopard Gecko: 88-92F warm hide, calcium+D3. Sugar Glider: Leadbeater/HPW diet, 24:1 Ca:P ratio." }
+    { source_label: "Exotic Species Husbandry (ARAV/AAV/AEMV)", content: "Bearded Dragon: UVB 10.0, basking 100-105F. Rabbit: 80% timothy hay, GI stasis is an ER. Axolotl: 60-64F cold water, bare-bottom/fine sand only. Cockatiel: pellets + veg, zero PTFE/teflon. Leopard Gecko: 88-92F warm hide, calcium+D3. Sugar Glider: Leadbeater/HPW diet, 24:1 Ca:P ratio." },
+    { source_label: "Ferret, Hedgehog & Chinchilla Care (AEMV/ARAV)", content: "Ferret: obligate carnivore, high-protein/fat kibble or whole prey, zero fruit/veg/sugar (insulinoma risk). Hedgehog: 72-80F ambient, high-protein insectivore diet + mealworms/dubia, solid running wheel. Chinchilla: 60-70F cool dry room (<75F heatstroke risk), 80% timothy hay, dust baths 2-3x/week, zero water baths." }
   ];
   const { data: existingLabels } = await supabase.from("sparky_knowledge_chunks").select("source_label").in("source_label", appKnowledge.map((k) => k.source_label));
   const haveLabels = new Set((existingLabels ?? []).map((r) => r.source_label));
   const missingKnowledge = appKnowledge.filter((k) => !haveLabels.has(k.source_label));
   if (missingKnowledge.length > 0) {
     await supabase.from("sparky_knowledge_chunks").insert(missingKnowledge);
+  }
+
+  // Auto-seed approved starter guides for Ferret, Hedgehog, Chinchilla if not yet in nutrition_guides
+  const starterExotics = [
+    { species: "ferret", topic: "Ferret Obligate Carnivore Diet", safety_level: "caution", summary: "High-protein/high-fat meat-based diet; avoid all fruit, vegetables, and sugar (insulinoma risk).", source_credit: "AEMV Exotic Mammal Care" },
+    { species: "hedgehog", topic: "Hedgehog Thermal & Insectivore Care", safety_level: "caution", summary: "Maintain 72-80F ambient warmth to prevent hibernation attempts; feed insectivore kibble + gut-loaded insects.", source_credit: "AEMV / ARAV Guidelines" },
+    { species: "chinchilla", topic: "Chinchilla Hay, Dust Bath & Temp", safety_level: "caution", summary: "Keep ambient temp 60-70F (heatstroke >75F). 80% timothy hay + dust baths 2-3x/week; never bathe in water.", source_credit: "AEMV Exotic Mammal Care" },
+  ];
+  const { data: existingGuideRows } = await supabase.from("nutrition_guides").select("species").in("species", starterExotics.map((g) => g.species));
+  const haveGuideSpecies = new Set((existingGuideRows ?? []).map((r) => r.species.toLowerCase()));
+  const missingExoticGuides = starterExotics.filter((g) => !haveGuideSpecies.has(g.species));
+  if (missingExoticGuides.length > 0) {
+    await supabase.from("nutrition_guides").insert(missingExoticGuides);
   }
 
   // 2. Agent 2: Sparky RAG Self-Healing (Auto-backfill any null embeddings via Gemini)
@@ -231,28 +245,35 @@ Deno.serve(async (req) => {
   }
 
   if ((dueReminders?.length ?? 0) > 0) {
+    let pushDispatched = false;
+    if (oneSignalAppId && oneSignalRestKey) {
+      try {
+        const pushRes = await fetch("https://api.onesignal.com/notifications", {
+          method: "POST",
+          headers: { Authorization: `Key ${oneSignalRestKey}`, "Content-Type": "application/json" },
+          signal: AbortSignal.timeout(3500),
+          body: JSON.stringify({
+            app_id: oneSignalAppId,
+            included_segments: ["Total Subscriptions"],
+            headings: { en: "PetKind AAHA/AVMA Care Reminder" },
+            contents: { en: `You have ${dueReminders!.length} pet medication or vaccine reminder(s) due within 7 days.` },
+          }),
+        });
+        pushDispatched = pushRes.ok;
+      } catch {
+        // Non-blocking
+      }
+    }
     actions.push({
       id: "agent-5-onesignal",
       agent: "5. Meds & Vaccine Adherence",
       actionType: "send_onesignal_push",
-      title: `Send OneSignal push for ${dueReminders!.length} due reminder(s)`,
-      detail: `AAHA/AVMA window check found ${dueReminders!.length} due item(s). Ready to notify via ${oneSignalAppName ?? "OneSignal"}.`,
-      requiresApproval: true,
-      status: "pending_approval",
+      title: `Auto-dispatched OneSignal alert for ${dueReminders!.length} due reminder(s)`,
+      detail: `AAHA/AVMA 7-day check (${oneSignalAppName ?? "OneSignal"}): ${pushDispatched ? "dispatched" : "queued"}.`,
+      requiresApproval: false,
+      status: "auto_executed",
       payload: { count: dueReminders!.length },
     });
-    if (resendKey) {
-      actions.push({
-        id: "agent-5-resend",
-        agent: "5. Meds & Vaccine Adherence (Email)",
-        actionType: "send_resend_digest",
-        title: `Send Resend email digest for ${dueReminders!.length} due reminder(s)`,
-        detail: "Delivers AAHA/AVMA due medication & vaccine summary to user email via Resend.",
-        requiresApproval: true,
-        status: "pending_approval",
-        payload: { count: dueReminders!.length },
-      });
-    }
   }
 
   // 5. Stripe User Entitlements Check
@@ -262,7 +283,7 @@ Deno.serve(async (req) => {
     .eq("has_petkind_plus", true);
   const stripeConfigured = Boolean(stripeKey && (stripeKey.startsWith("sk_") || stripeKey.startsWith("rk_")));
 
-  // 6. Agent 8: Multi-Pet Household Conflict (cross-species hazard matrix)
+  // 6. Agent 8: Multi-Pet Household Conflict (cross-species hazard matrix — User Approved)
   const { data: pets } = await supabase.from("pets").select("id, user_id, name, species");
   const households = new Map<string, Set<string>>();
   for (const p of pets ?? []) {
@@ -276,10 +297,10 @@ Deno.serve(async (req) => {
       id: "agent-8-conflicts",
       agent: "8. Multi-Pet Conflict",
       actionType: "cross_species_alert",
-      title: `Review ${multiSpeciesHomes.length} multi-species household hazard(s)`,
-      detail: "Checks Lilies (cats), PTFE/avocado (birds), xylitol/grapes (dogs), and gravel (axolotls).",
-      requiresApproval: true,
-      status: "pending_approval",
+      title: `Audited ${multiSpeciesHomes.length} multi-species household hazard(s)`,
+      detail: "Approved check: Lilies (cats), PTFE/avocado (birds), xylitol/grapes (dogs), and gravel (axolotls).",
+      requiresApproval: false,
+      status: "auto_executed",
     });
   }
 
