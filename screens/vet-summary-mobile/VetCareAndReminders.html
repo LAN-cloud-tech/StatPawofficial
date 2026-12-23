@@ -32,7 +32,7 @@
 
     <main class="px-4 pt-5 flex-1 flex flex-col gap-5">
       <!-- Pet Selector Tabs -->
-      <div role="tablist" aria-label="Select pet" class="flex items-center gap-2 overflow-x-auto pb-1">
+      <div id="vetPetTabs" role="tablist" aria-label="Select pet" class="flex items-center gap-2 overflow-x-auto pb-1">
         <button role="tab" aria-selected="true" class="shrink-0 rounded-full bg-light-primary-container text-light-on-primary-container px-4 py-1.5 font-label text-label-sm" data-design-text-token="label-sm">Barnaby (Dog)</button>
         <button role="tab" aria-selected="false" class="shrink-0 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant px-4 py-1.5 font-label text-label-sm" data-design-text-token="label-sm">Mochi (Cat)</button>
         <button role="tab" aria-selected="false" class="shrink-0 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant px-4 py-1.5 font-label text-label-sm" data-design-text-token="label-sm">Pip (Axolotl)</button>
@@ -42,10 +42,10 @@
       <section aria-labelledby="vet-summary-heading" class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-4 flex flex-col gap-3 shadow-sm">
         <div class="flex items-center justify-between gap-2">
           <h2 id="vet-summary-heading" class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Vet Intake Summary</h2>
-          <span class="font-mono text-mono-md text-light-on-surface-variant tabular-nums" data-design-text-token="mono-md">64 lbs · 4 yrs</span>
+          <span id="vetPetWeight" class="font-mono text-mono-md text-light-on-surface-variant tabular-nums" data-design-text-token="mono-md">64 lbs · 4 yrs</span>
         </div>
 
-        <div class="rounded-lg bg-light-surface-container-low p-3.5 flex flex-col gap-1.5 font-body text-body-md text-light-on-surface-variant">
+        <div id="vetSummaryDetails" class="rounded-lg bg-light-surface-container-low p-3.5 flex flex-col gap-1.5 font-body text-body-md text-light-on-surface-variant">
           <p><strong class="text-light-on-surface">Species &amp; Breed:</strong> Canine · Golden Retriever</p>
           <p><strong class="text-light-on-surface">Daily Diet:</strong> 3.0 cups dry kibble (1,240 kcal/day · WSAVA)</p>
           <p><strong class="text-light-on-surface">Allergies / Notes:</strong> Mild chicken sensitivity; fish-based kibble</p>
@@ -188,6 +188,47 @@
           }
         })
         .catch(() => {});
+      const tabs = document.getElementById("vetPetTabs");
+      const summaryBox = document.getElementById("vetSummaryDetails");
+      const weightBadge = document.getElementById("vetPetWeight");
+      if (tabs && summaryBox) {
+        fetch(ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "list-pets" }),
+        })
+          .then((r) => r.json())
+          .then((data) => {
+            if (!data.ok || !Array.isArray(data.pets) || data.pets.length === 0) return;
+            tabs.innerHTML = "";
+            data.pets.forEach((p, idx) => {
+              const b = document.createElement("button");
+              b.type = "button";
+              b.role = "tab";
+              b.setAttribute("aria-selected", idx === 0 ? "true" : "false");
+              b.className = idx === 0
+                ? "shrink-0 rounded-full bg-light-primary-container text-light-on-primary-container px-4 py-1.5 font-label text-label-sm"
+                : "shrink-0 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant px-4 py-1.5 font-label text-label-sm";
+              b.textContent = `${p.name} (${p.species})`;
+              b.addEventListener("click", () => {
+                tabs.querySelectorAll("button").forEach((el) => {
+                  el.setAttribute("aria-selected", "false");
+                  el.className = "shrink-0 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant px-4 py-1.5 font-label text-label-sm";
+                });
+                b.setAttribute("aria-selected", "true");
+                b.className = "shrink-0 rounded-full bg-light-primary-container text-light-on-primary-container px-4 py-1.5 font-label text-label-sm";
+                if (weightBadge) weightBadge.textContent = p.weight_lbs ? `${p.weight_lbs} lbs` : p.species;
+                summaryBox.innerHTML = `
+                  <p><strong class="text-light-on-surface">Species &amp; Morph:</strong> ${p.species}${p.breed_or_morph ? " · " + p.breed_or_morph : ""}</p>
+                  <p><strong class="text-light-on-surface">Habitat &amp; Feeding:</strong> ${p.habitat_notes || "Standard species profile"}</p>
+                  <p><strong class="text-light-on-surface">Diet &amp; Notes:</strong> ${p.diet_notes || "Tracked in PetKind"}</p>
+                `;
+              });
+              tabs.appendChild(b);
+            });
+          })
+          .catch(() => {});
+      }
     })();
   </script>
 </body>
