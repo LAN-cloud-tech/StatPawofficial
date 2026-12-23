@@ -33,6 +33,13 @@
 
       <div class="flex items-center gap-2">
         <button
+          id="syncAuthBtn"
+          type="button"
+          class="rounded-full bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant px-3 py-1.5 font-label text-label-sm text-light-primary transition-colors duration-state-change ease-state-change"
+        >
+          <span id="syncAuthLabel" data-design-text-token="label-sm">Sync</span>
+        </button>
+        <button
           id="toggleEmptyBtn"
           type="button"
           class="rounded-full bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant px-3 py-1.5 font-label text-label-sm text-light-on-surface-variant transition-colors duration-state-change ease-state-change"
@@ -125,7 +132,7 @@
             </a>
           </div>
 
-          <div class="grid grid-cols-2 gap-3 items-stretch">
+          <div id="homePetsGrid" class="grid grid-cols-2 gap-3 items-stretch">
             <!-- Free Dog Card -->
             <article
               data-component-id="card-elevated"
@@ -271,17 +278,109 @@
     </nav>
   </div>
 
+  <dialog id="syncAuthModal" class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-5 max-w-sm w-full shadow-lg">
+    <form id="syncAuthForm" class="flex flex-col gap-3">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="font-title text-title-lg text-light-on-surface">Cross-Device Sync</h3>
+        <button type="button" id="closeSyncModal" class="rounded-full px-2 py-1 font-label text-label-sm text-light-on-surface-variant">Close</button>
+      </div>
+      <p class="font-body text-body-md text-light-on-surface-variant">Enter your email for a one-tap Supabase Magic Link to sync your $5 PetKind Plus unlock, pets, and reminders.</p>
+      <input id="syncEmailInput" type="email" required placeholder="you@example.com" class="w-full rounded-md bg-light-surface border border-light-outline-variant px-3 py-2 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary" />
+      <button id="sendMagicLinkBtn" type="submit" class="w-full rounded-full bg-light-primary-container hover:bg-light-primary text-light-on-primary-container px-4 py-2.5 font-label text-label-lg">Send Magic Link</button>
+    </form>
+  </dialog>
+
   <script>
-    const toggleBtn = document.getElementById('toggleEmptyBtn');
-    const activeView = document.getElementById('activePetsView');
-    const emptyView = document.getElementById('emptyPetsView');
-    let showingEmpty = false;
-    toggleBtn.addEventListener('click', () => {
-      showingEmpty = !showingEmpty;
-      activeView.hidden = showingEmpty;
-      emptyView.hidden = !showingEmpty;
-      toggleBtn.querySelector('span').textContent = showingEmpty ? 'Active View' : 'Empty View';
-    });
+    (() => {
+      const PETS_ENDPOINT = "https://ocbwsdhpccpeovhpnqus.supabase.co/functions/v1/pet-records";
+      const toggleBtn = document.getElementById("toggleEmptyBtn");
+      const activeView = document.getElementById("activePetsView");
+      const emptyView = document.getElementById("emptyPetsView");
+      let showingEmpty = false;
+      toggleBtn.addEventListener("click", () => {
+        showingEmpty = !showingEmpty;
+        activeView.hidden = showingEmpty;
+        emptyView.hidden = !showingEmpty;
+        toggleBtn.querySelector("span").textContent = showingEmpty ? "Active View" : "Empty View";
+      });
+
+      const syncBtn = document.getElementById("syncAuthBtn");
+      const syncLabel = document.getElementById("syncAuthLabel");
+      const modal = document.getElementById("syncAuthModal");
+      const closeBtn = document.getElementById("closeSyncModal");
+      const syncForm = document.getElementById("syncAuthForm");
+      if (localStorage.getItem("petkind_user_email") && syncLabel) {
+        syncLabel.textContent = "Synced";
+      }
+      if (syncBtn && modal) {
+        syncBtn.addEventListener("click", () => modal.showModal());
+      }
+      if (closeBtn && modal) {
+        closeBtn.addEventListener("click", () => modal.close());
+      }
+      if (syncForm) {
+        syncForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const email = document.getElementById("syncEmailInput")?.value.trim();
+          const sendBtn = document.getElementById("sendMagicLinkBtn");
+          if (!email || !sendBtn) return;
+          sendBtn.disabled = true;
+          sendBtn.textContent = "Sending Link...";
+          try {
+            const res = await fetch(PETS_ENDPOINT, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ action: "send-magic-link", email }),
+            });
+            const data = await res.json();
+            if (data.ok) {
+              if (data.user_id) localStorage.setItem("petkind_user_id", data.user_id);
+              localStorage.setItem("petkind_user_email", email);
+              if (syncLabel) syncLabel.textContent = "Synced";
+              sendBtn.textContent = data.emailSent ? "Magic Link Sent!" : "Account Synced";
+            } else {
+              sendBtn.textContent = "Retry";
+            }
+          } catch {
+            sendBtn.textContent = "Retry";
+          } finally {
+            sendBtn.disabled = false;
+          }
+        });
+      }
+
+      const grid = document.getElementById("homePetsGrid");
+      if (grid) {
+        fetch(PETS_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "list-pets" }),
+        })
+          .then((r) => r.json())
+          .then((data) => {
+            if (!data.ok || !Array.isArray(data.pets)) return;
+            const existing = new Set(["barnaby", "mochi", "saffron"]);
+            data.pets.forEach((p) => {
+              if (!p.name || existing.has(p.name.toLowerCase())) return;
+              existing.add(p.name.toLowerCase());
+              const art = document.createElement("article");
+              art.className = "h-full rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-3 flex flex-col gap-2.5 shadow-sm";
+              art.innerHTML = `
+                <div class="flex items-center justify-between gap-2">
+                  <span class="rounded-full bg-premium text-on-premium px-2 py-0.5 font-label text-label-sm">Custom</span>
+                  <span class="font-mono text-mono-md text-light-on-surface-variant">${p.species}</span>
+                </div>
+                <div class="flex flex-col gap-0.5">
+                  <h3 class="font-title text-title-md text-light-on-surface">${p.name}</h3>
+                  <p class="font-body text-body-md text-light-on-surface-variant">${p.habitat_notes || p.diet_notes || "Synced profile"}</p>
+                </div>
+              `;
+              grid.appendChild(art);
+            });
+          })
+          .catch(() => {});
+      }
+    })();
   </script>
 </body>
 </html>
