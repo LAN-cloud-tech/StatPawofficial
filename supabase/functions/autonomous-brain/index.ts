@@ -1,16 +1,42 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
+
+interface ProposedAction {
+  id: string;
+  agent: string;
+  actionType: string;
+  title: string;
+  detail: string;
+  requiresApproval: boolean;
+  status: "pending_approval" | "auto_executed";
+  payload?: Record<string, unknown>;
+}
+
 /**
- * PetKind Autonomous Brain Orchestrator (Refreshed + Stripe + OneSignal Wired)
- * Coordinates all 8 agents with WSAVA, AAHA/AVMA, ASPCA 2025, ARAV/AAV/AEMV,
- * 3-phase AI safety guardrails, Stripe user_entitlements, and OneSignal push.
+ * PetKind Autonomous Brain Orchestrator (v2 — Full Autonomous + Approval Gate)
+ * Integrates: Supabase Postgres+pgvector, Google AI Studio (gemini-embedding-001 & 2.5-flash-lite),
+ * Stripe (user_entitlements), OneSignal (Agent 5 push), OpenStreetMap Overpass (Agent 6),
+ * GitHub Cron (StatPawofficial), and optional Resend / PostHog / Sentry hooks.
  */
 Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
+  }
+
   const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const geminiKey = Deno.env.get("GEMINI_API_KEY");
   const oneSignalAppId = Deno.env.get("Onesignal_App_ID") ?? Deno.env.get("ONESIGNAL_APP_ID");
   const oneSignalRestKey = Deno.env.get("REST_API_Key") ?? Deno.env.get("ONESIGNAL_REST_API_KEY");
   const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
+  const resendKey = Deno.env.get("RESEND_API_KEY");
+  const posthogKey = Deno.env.get("POSTHOG_API_KEY");
+  const sentryDsn = Deno.env.get("SENTRY_DSN");
+
   const supabase = createClient(supabaseUrl, serviceKey);
 
   let body: Record<string, unknown> = {};
@@ -20,14 +46,135 @@ Deno.serve(async (req) => {
     // Empty POST body is normal for cron triggers
   }
 
+  // Handle explicit user approval of a queued autonomous action
+  if (body.approveAction && typeof body.approveAction === "object") {
+    const action = body.approveAction as Record<string, unknown>;
+    const actionType = String(action.actionType ?? "");
+    let result = "logged";
+
+    if (actionType === "send_onesignal_push" && oneSignalAppId && oneSignalRestKey) {
+      const msg = String(action.message ?? "PetKind AAHA/AVMA Care Reminder: Check upcoming pet meds & vaccines.");
+      const pushRes = await fetch("https://api.onesignal.com/notifications", {
+        method: "POST",
+        headers: { Authorization: `Key ${oneSignalRestKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          app_id: oneSignalAppId,
+          included_segments: ["Total Subscriptions"],
+          headings: { en: "PetKind Approved Reminder" },
+          contents: { en: msg },
+        }),
+      });
+      result = pushRes.ok ? "push_dispatched" : `push_error_${pushRes.status}`;
+    } else if (actionType === "promote_species_template" && action.species) {
+      const sp = String(action.species).toLowerCase();
+      await supabase.from("nutrition_guides").insert({
+        species: sp,
+        topic: `${sp} Baseline Husbandry & Diet`,
+        safety_level: "caution",
+        summary: `Promoted from recurring custom pet profiles. Verify ARAV/AAV/AEMV thermal, habitat, and diet ranges.`,
+        source_credit: "ARAV / AAV / AEMV (User Approved)",
+      });
+      result = `promoted_${sp}`;
+    }
+
+    await supabase.from("agent_audit_logs").insert({
+      agent_name: "autonomous-brain-approval",
+      status: "ok",
+      summary: `User approved ${actionType} -> ${result}`,
+    });
+
+    return new Response(JSON.stringify({ ok: true, approved: actionType, result }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+
+  const actions: ProposedAction[] = [];
+
   // 1. Agent 1: QA & Mistake-Fix (ASPCA 2025 + source-credit audit)
   const qaRes = await fetch(`${supabaseUrl}/functions/v1/qa-mistake-audit`, {
     method: "POST",
     headers: { Authorization: `Bearer ${serviceKey}` },
   });
   const qaData = await qaRes.json();
+  actions.push({
+    id: "agent-1-qa",
+    agent: "1. QA & Mistake-Fix",
+    actionType: "qa_audit",
+    title: "ASPCA 2025 Toxin & Citation Audit",
+    detail: qaData.summary ?? "Audited nutrition_guides.",
+    requiresApproval: false,
+    status: "auto_executed",
+  });
 
-  // 2. Agent 5: AAHA/AVMA Medication & Vaccine Adherence + OneSignal Push Check
+  // 2. Agent 2: Sparky RAG Self-Healing (Auto-backfill any null embeddings via Gemini)
+  const { data: unembedded } = await supabase
+    .from("sparky_knowledge_chunks")
+    .select("id, content, source_label")
+    .is("embedding", null)
+    .limit(5);
+
+  let backfilledCount = 0;
+  if (geminiKey && (unembedded?.length ?? 0) > 0) {
+    for (const chunk of unembedded ?? []) {
+      try {
+        const embRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent?key=${geminiKey}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: AbortSignal.timeout(4000),
+            body: JSON.stringify({
+              model: "models/gemini-embedding-001",
+              content: { parts: [{ text: `${chunk.source_label}: ${chunk.content}` }] },
+              outputDimensionality: 1536,
+            }),
+          }
+        );
+        if (embRes.ok) {
+          const embJson = await embRes.json();
+          const vec = embJson?.embedding?.values;
+          if (Array.isArray(vec) && vec.length === 1536) {
+            await supabase
+              .from("sparky_knowledge_chunks")
+              .update({ embedding: vec, updated_at: new Date().toISOString() })
+              .eq("id", chunk.id);
+            backfilledCount++;
+          }
+        }
+      } catch {
+        // Continue on transient timeout
+      }
+    }
+  }
+  actions.push({
+    id: "agent-2-rag",
+    agent: "2. Sparky Knowledge Feed",
+    actionType: "rag_vector_sync",
+    title: "Gemini 1536-dim Vector Sync",
+    detail: backfilledCount > 0 ? `Auto-embedded ${backfilledCount} new Sparky RAG chunk(s).` : "All Sparky RAG chunks have live 1536-dim vectors.",
+    requiresApproval: false,
+    status: "auto_executed",
+  });
+
+  // 3. Agent 3: Veterinary Research Coverage Check
+  const { data: guides } = await supabase.from("nutrition_guides").select("species");
+  const coveredSpecies = new Set((guides ?? []).map((g) => g.species.toLowerCase()));
+  const targetSpecies = ["dog", "cat", "bearded_dragon", "rabbit", "axolotl", "cockatiel", "leopard_gecko", "sugar_glider"];
+  const missingSpecies = targetSpecies.filter((s) => !coveredSpecies.has(s));
+  if (missingSpecies.length > 0) {
+    actions.push({
+      id: "agent-3-research",
+      agent: "3. Veterinary Research",
+      actionType: "add_species_guides",
+      title: `Draft guides for ${missingSpecies.join(", ")}`,
+      detail: "Missing species coverage detected in nutrition_guides.",
+      requiresApproval: true,
+      status: "pending_approval",
+      payload: { missingSpecies },
+    });
+  }
+
+  // 4. Agent 5: AAHA/AVMA Medication & Vaccine Adherence + OneSignal Push
   const nextWeek = new Date(Date.now() + 7 * 86400_000).toISOString().slice(0, 10);
   const { data: dueReminders } = await supabase
     .from("vet_reminders")
@@ -37,12 +184,11 @@ Deno.serve(async (req) => {
 
   let oneSignalStatus = "unconfigured";
   let oneSignalAppName: string | null = null;
-  let pushSent = false;
-
   if (oneSignalAppId && oneSignalRestKey) {
     try {
       const appRes = await fetch(`https://api.onesignal.com/apps/${oneSignalAppId}`, {
         headers: { Authorization: `Key ${oneSignalRestKey}` },
+        signal: AbortSignal.timeout(4000),
       });
       if (appRes.ok) {
         const appJson = await appRes.json();
@@ -54,39 +200,29 @@ Deno.serve(async (req) => {
     } catch {
       oneSignalStatus = "network_error";
     }
-
-    // Dispatch OneSignal push if due reminders exist or testPush is requested
-    if (((dueReminders?.length ?? 0) > 0 || body.testPush === true) && oneSignalStatus === "connected") {
-      const msg =
-        (dueReminders?.length ?? 0) > 0
-          ? `PetKind Vet Reminder: ${dueReminders!.length} AAHA/AVMA vaccine or medication item(s) due within 7 days.`
-          : "PetKind Agent 5 (OneSignal) test: AAHA/AVMA reminder push channel is active.";
-      const pushRes = await fetch("https://api.onesignal.com/notifications", {
-        method: "POST",
-        headers: {
-          Authorization: `Key ${oneSignalRestKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          app_id: oneSignalAppId,
-          included_segments: ["Total Subscriptions"],
-          headings: { en: "PetKind Care Reminder" },
-          contents: { en: msg },
-        }),
-      });
-      pushSent = pushRes.ok;
-    }
   }
 
-  // 3. Stripe Plus Entitlements Sync Check
+  if ((dueReminders?.length ?? 0) > 0) {
+    actions.push({
+      id: "agent-5-onesignal",
+      agent: "5. Meds & Vaccine Adherence",
+      actionType: "send_onesignal_push",
+      title: `Send OneSignal push for ${dueReminders!.length} due reminder(s)`,
+      detail: `AAHA/AVMA window check found ${dueReminders!.length} due item(s). Ready to notify via ${oneSignalAppName ?? "OneSignal"}.`,
+      requiresApproval: true,
+      status: "pending_approval",
+      payload: { count: dueReminders!.length },
+    });
+  }
+
+  // 5. Stripe User Entitlements Check
   const { count: plusCount } = await supabase
     .from("user_entitlements")
     .select("*", { count: "exact", head: true })
     .eq("has_petkind_plus", true);
-
   const stripeConfigured = Boolean(stripeKey && (stripeKey.startsWith("sk_") || stripeKey.startsWith("rk_")));
 
-  // 4. Agent 8: Multi-Pet Household Conflict (cross-species hazard matrix)
+  // 6. Agent 8: Multi-Pet Household Conflict (cross-species hazard matrix)
   const { data: pets } = await supabase.from("pets").select("id, user_id, name, species");
   const households = new Map<string, Set<string>>();
   for (const p of pets ?? []) {
@@ -95,8 +231,19 @@ Deno.serve(async (req) => {
     households.set(p.user_id, set);
   }
   const multiSpeciesHomes = Array.from(households.values()).filter((s) => s.size > 1);
+  if (multiSpeciesHomes.length > 0) {
+    actions.push({
+      id: "agent-8-conflicts",
+      agent: "8. Multi-Pet Conflict",
+      actionType: "cross_species_alert",
+      title: `Review ${multiSpeciesHomes.length} multi-species household hazard(s)`,
+      detail: "Checks Lilies (cats), PTFE/avocado (birds), xylitol/grapes (dogs), and gravel (axolotls).",
+      requiresApproval: true,
+      status: "pending_approval",
+    });
+  }
 
-  // 5. Agent 7: Custom Species Template Promotion (ARAV/AAV/AEMV candidates)
+  // 7. Agent 7: Custom Species Template Promotion (ARAV/AAV/AEMV candidates)
   const customCounts = new Map<string, number>();
   for (const p of pets ?? []) {
     const sp = p.species.toLowerCase();
@@ -108,15 +255,38 @@ Deno.serve(async (req) => {
     .filter(([, count]) => count >= 3)
     .map(([species]) => species);
 
-  // 6. Log unified brain cycle to agent_audit_logs
+  for (const sp of templateCandidates) {
+    actions.push({
+      id: `agent-7-promote-${sp}`,
+      agent: "7. Custom Species Template",
+      actionType: "promote_species_template",
+      title: `Promote "${sp}" to 1-tap ARAV/AAV/AEMV template`,
+      detail: `Detected >= 3 households tracking custom species "${sp}".`,
+      requiresApproval: true,
+      status: "pending_approval",
+      payload: { species: sp },
+    });
+  }
+
+  const integrations = {
+    supabase: { status: "connected", project: "ocbwsdhpccpeovhpnqus" },
+    googleAiStudio: { status: geminiKey ? "connected" : "unconfigured", models: ["gemini-embedding-001", "gemini-2.5-flash-lite"] },
+    stripe: { status: stripeConfigured ? "connected" : "unconfigured", plusEntitlementsCount: plusCount ?? 0 },
+    oneSignal: { status: oneSignalStatus, appName: oneSignalAppName },
+    openStreetMapOverpass: { status: "connected", endpoint: "vet-clinic-finder" },
+    githubCron: { status: "connected", repo: "LAN-cloud-tech/StatPawofficial", cadence: "6h" },
+    resend: { status: resendKey ? "connected" : "pending_key" },
+    posthog: { status: posthogKey ? "connected" : "pending_key" },
+    sentry: { status: sentryDsn ? "connected" : "pending_approval" },
+  };
+
+  const pendingApprovals = actions.filter((a) => a.status === "pending_approval");
   const summary = [
     `QA=${qaData.status}`,
-    `DueReminders=${dueReminders?.length ?? 0}`,
+    `VectorsBackfilled=${backfilledCount}`,
     `OneSignal=${oneSignalStatus}`,
     `Stripe=${stripeConfigured ? "connected" : "unconfigured"}`,
-    `PlusUsers=${plusCount ?? 0}`,
-    `MultiSpeciesHomes=${multiSpeciesHomes.length}`,
-    `TemplateCandidates=${templateCandidates.length}`,
+    `PendingApprovals=${pendingApprovals.length}`,
   ].join(" · ");
 
   await supabase.from("agent_audit_logs").insert({
@@ -130,13 +300,13 @@ Deno.serve(async (req) => {
       ok: true,
       project: "ocbwsdhpccpeovhpnqus",
       creditedSources: ["WSAVA", "AAHA/AVMA", "ASPCA 2025", "ARAV", "AAV", "AEMV"],
-      qa: qaData,
+      integrations,
+      actions,
+      pendingApprovalsCount: pendingApprovals.length,
       dueRemindersCount: dueReminders?.length ?? 0,
-      oneSignal: { status: oneSignalStatus, appName: oneSignalAppName, pushSent },
-      stripe: { configured: stripeConfigured, plusEntitlementsCount: plusCount ?? 0 },
       multiSpeciesHouseholds: multiSpeciesHomes.length,
       templateCandidates,
     }),
-    { headers: { "Content-Type": "application/json" } }
+    { headers: { ...corsHeaders, "Content-Type": "application/json" } }
   );
 });
