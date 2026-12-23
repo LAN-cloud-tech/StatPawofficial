@@ -57,6 +57,22 @@
             <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Full care, nutrition &amp; SparkyAI</p>
           </button>
         </div>
+
+        <!-- Breed Selector for Dog & Cat -->
+        <div id="breedSelectorBox" class="rounded-xl bg-light-surface-container-low border border-light-outline-variant p-3 flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-label text-label-sm text-light-on-surface">Popular Breeds (loads care profile)</span>
+            <span id="selectedBreedLabel" class="font-label text-label-sm text-light-primary">Golden Retriever</span>
+          </div>
+          <div class="flex items-center gap-2 overflow-x-auto pb-1">
+            <button type="button" data-breed="Golden Retriever" data-species="Dog" data-img="../../images/breed_golden_retriever_illustration.jpg" class="breed-chip shrink-0 rounded-full bg-light-primary-container text-light-on-primary-container px-3 py-1 font-label text-label-sm">Golden Retriever</button>
+            <button type="button" data-breed="French Bulldog" data-species="Dog" data-img="../../images/breed_french_bulldog_illustration.jpg" class="breed-chip shrink-0 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant px-3 py-1 font-label text-label-sm">French Bulldog</button>
+            <button type="button" data-breed="German Shepherd" data-species="Dog" data-img="../../images/breed_german_shepherd_illustration.jpg" class="breed-chip shrink-0 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant px-3 py-1 font-label text-label-sm">German Shepherd</button>
+            <button type="button" data-breed="Maine Coon" data-species="Cat" data-img="../../images/breed_maine_coon_illustration.jpg" class="breed-chip shrink-0 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant px-3 py-1 font-label text-label-sm">Maine Coon</button>
+            <button type="button" data-breed="Siamese" data-species="Cat" data-img="../../images/breed_siamese_illustration.jpg" class="breed-chip shrink-0 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant px-3 py-1 font-label text-label-sm">Siamese</button>
+            <button type="button" data-breed="Mixed / Other" data-species="Dog" data-img="../../images/petkind_logo.jpg" class="breed-chip shrink-0 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant px-3 py-1 font-label text-label-sm">Mixed / Other</button>
+          </div>
+        </div>
       </section>
 
       <!-- $5 one-time Premium Tier: Every Other Legally Owned Animal -->
@@ -225,6 +241,27 @@
       const photoPreview = document.getElementById("petPhotoPreview");
       const photoStatus = document.getElementById("petPhotoStatus");
       let uploadedPhotoData = "";
+
+      document.querySelectorAll(".breed-chip").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          const breed = chip.getAttribute("data-breed") || "";
+          const species = chip.getAttribute("data-species") || "Dog";
+          const img = chip.getAttribute("data-img") || "";
+          document.querySelectorAll(".breed-chip").forEach((c) => {
+            c.className = c === chip
+              ? "breed-chip shrink-0 rounded-full bg-light-primary-container text-light-on-primary-container px-3 py-1 font-label text-label-sm"
+              : "breed-chip shrink-0 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant px-3 py-1 font-label text-label-sm";
+          });
+          const lbl = document.getElementById("selectedBreedLabel");
+          if (lbl) lbl.textContent = breed;
+          const nameInput = document.getElementById("petNameInput");
+          if (nameInput) nameInput.value = `New ${species} — ${breed}`;
+          if (img && photoPreview && !uploadedPhotoData) photoPreview.src = img;
+          try {
+            localStorage.setItem("petkind_active_pet", JSON.stringify({ name: `New ${species}`, species: `${species} (${breed})` }));
+          } catch {}
+        });
+      });
       if (photoInput && photoPreview) {
         photoInput.addEventListener("change", () => {
           const file = photoInput.files?.[0];
