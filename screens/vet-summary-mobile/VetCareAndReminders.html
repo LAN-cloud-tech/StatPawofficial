@@ -51,10 +51,16 @@
           <p><strong class="text-light-on-surface">Allergies / Notes:</strong> Mild chicken sensitivity; fish-based kibble</p>
         </div>
 
-        <button id="copyVetBtn" type="button" class="w-full inline-flex items-center justify-center gap-2 rounded-full bg-light-primary-container hover:bg-light-primary text-light-on-primary-container px-4 py-2.5 font-label text-label-lg transition-colors duration-state-change ease-state-change">
-          <span class="material-symbols-outlined text-title-md" aria-hidden="true">content_copy</span>
-          <span data-design-text-token="label-lg">Copy Summary for Vet</span>
-        </button>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="copyVetBtn" type="button" class="w-full inline-flex items-center justify-center gap-1.5 rounded-full bg-light-primary-container hover:bg-light-primary text-light-on-primary-container px-3 py-2.5 font-label text-label-sm transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">content_copy</span>
+            <span data-design-text-token="label-sm">Copy for Vet</span>
+          </button>
+          <button id="copySitterBtn" type="button" class="w-full inline-flex items-center justify-center gap-1.5 rounded-full bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant text-light-on-surface px-3 py-2.5 font-label text-label-sm transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">badge</span>
+            <span data-design-text-token="label-sm">Sitter Care Card</span>
+          </button>
+        </div>
       </section>
 
       <!-- Medication & Vaccination Reminders -->
@@ -62,6 +68,13 @@
         <div class="flex items-center justify-between gap-2">
           <h2 id="med-reminders-heading" class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Meds &amp; Vaccines</h2>
           <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">AVMA Schedule</span>
+        </div>
+
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
+          <button type="button" data-preset="UVB Bulb Change (6 mo)" class="reminder-preset-chip shrink-0 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant px-3 py-1 font-label text-label-sm">+ UVB Bulb (6m)</button>
+          <button type="button" data-preset="Calcium + D3 Dusting" class="reminder-preset-chip shrink-0 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant px-3 py-1 font-label text-label-sm">+ Calcium Dust</button>
+          <button type="button" data-preset="Tank Water Change (20%)" class="reminder-preset-chip shrink-0 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant px-3 py-1 font-label text-label-sm">+ Water Change</button>
+          <button type="button" data-preset="Nail &amp; Beak Trim" class="reminder-preset-chip shrink-0 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant px-3 py-1 font-label text-label-sm">+ Nail / Beak</button>
         </div>
 
         <form id="addReminderForm" class="rounded-xl bg-light-surface-container-low border border-light-outline-variant p-3 flex items-center gap-2">
@@ -131,11 +144,33 @@
       const dateInput = document.getElementById("reminderDateInput");
       const list = document.getElementById("remindersList");
 
+      const copySitterBtn = document.getElementById("copySitterBtn");
+      const buildSummaryText = (kind) => {
+        const header = kind === "sitter" ? "PETKIND SITTER CARE CARD" : "PETKIND VET INTAKE SUMMARY";
+        const details = document.getElementById("vetSummaryDetails")?.innerText || "";
+        return `${header}\n${details}\nEmergency Poison Control: ASPCA (888) 426-4435`;
+      };
+
       if (copyBtn) {
         copyBtn.addEventListener("click", () => {
-          copyBtn.querySelector("span:last-child").textContent = "Copied for Vet Check-In";
+          navigator.clipboard?.writeText(buildSummaryText("vet")).catch(() => {});
+          copyBtn.querySelector("span:last-child").textContent = "Copied for Vet";
         });
       }
+      if (copySitterBtn) {
+        copySitterBtn.addEventListener("click", () => {
+          navigator.clipboard?.writeText(buildSummaryText("sitter")).catch(() => {});
+          copySitterBtn.querySelector("span:last-child").textContent = "Sitter Card Copied";
+        });
+      }
+      document.querySelectorAll(".reminder-preset-chip").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          if (titleInput) {
+            titleInput.value = chip.getAttribute("data-preset") || "";
+            titleInput.focus();
+          }
+        });
+      });
 
       function renderRow(r) {
         const done = Boolean(r.completed_at);
