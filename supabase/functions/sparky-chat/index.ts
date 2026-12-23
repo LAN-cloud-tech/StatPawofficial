@@ -119,6 +119,20 @@ Deno.serve(async (req) => {
     summary: `Answered Sparky query (${latencyMs}ms, escalated=${escalated}).`,
   });
 
+  const posthogKey = Deno.env.get("POSTHOG_API_KEY");
+  if (posthogKey) {
+    fetch("https://us.i.posthog.com/capture/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        api_key: posthogKey,
+        event: "sparky_chat_query",
+        distinct_id: "petkind-sparky-ai",
+        properties: { latencyMs, escalated },
+      }),
+    }).catch(() => {});
+  }
+
   return new Response(
     JSON.stringify({
       reply: replyText,
