@@ -59,19 +59,28 @@ Deno.serve(async (req) => {
 
   const overpassQuery = `[out:json][timeout:10];(node["amenity"="veterinary"](around:${radiusMeters},${lat},${lon});way["amenity"="veterinary"](around:${radiusMeters},${lat},${lon}););out center 12;`;
 
-  const ovRes = await fetch("https://overpass-api.de/api/interpreter", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/x-www-form-urlencoded",
-      Accept: "application/json",
-      "User-Agent": "PetKindApp/1.0 (petkind.local)",
-    },
-    body: `data=${encodeURIComponent(overpassQuery)}`,
-    signal: AbortSignal.timeout(8000),
-  });
+  let ovRes: Response | null = null;
+  for (const base of [
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+  ]) {
+    try {
+      const candidate = await fetch(`${base}?data=${encodeURIComponent(overpassQuery)}`, {
+        headers: { "User-Agent": "PetKindApp/1.0" },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (candidate.ok) {
+        ovRes = candidate;
+        break;
+      }
+      ovRes = candidate;
+    } catch {
+      // Try next Overpass mirror
+    }
+  }
 
-  if (!ovRes.ok) {
-    return new Response(JSON.stringify({ error: `Overpass API returned ${ovRes.status}` }), {
+  if (!ovRes || !ovRes.ok) {
+    return new Response(JSON.stringify({ error: `Overpass API returned ${ovRes?.status ?? "timeout"}` }), {
       status: 502,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
