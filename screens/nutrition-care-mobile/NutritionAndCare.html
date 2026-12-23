@@ -203,5 +203,14 @@
       </a>
     </nav>
   </div>
+  <script>
+    (() => {
+      fetch("https://ocbwsdhpccpeovhpnqus.supabase.co/functions/v1/pet-records", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "list-guides" }),
+      }).catch((err) => window.Sentry && window.Sentry.captureException(err));
+    })();
+  </script>
 </body>
 </html>
