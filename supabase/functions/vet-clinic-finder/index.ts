@@ -88,6 +88,26 @@ Deno.serve(async (req) => {
           }
         }
       } catch {
+        // Fall through to Open-Meteo
+      }
+    }
+
+    if ((lat === null || lon === null) && query) {
+      try {
+        const cityOnly = query.split(",")[0].trim();
+        const omRes = await fetch(
+          `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cityOnly)}&count=1`,
+          { signal: AbortSignal.timeout(4000) }
+        );
+        if (omRes.ok) {
+          const omJson = await omRes.json();
+          const hit = omJson?.results?.[0];
+          if (hit) {
+            lat = Number(hit.latitude);
+            lon = Number(hit.longitude);
+          }
+        }
+      } catch {
         // Handled below
       }
     }
