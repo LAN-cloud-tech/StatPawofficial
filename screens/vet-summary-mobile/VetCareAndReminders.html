@@ -30,7 +30,7 @@
       <span class="w-9" aria-hidden="true"></span>
     </header>
 
-    <main class="px-4 pt-5 flex-1 flex flex-col gap-5">
+    <main class="px-4 pt-5 pb-24 flex-1 flex flex-col gap-5">
       <!-- Pet Selector Tabs -->
       <div id="vetPetTabs" role="tablist" aria-label="Select pet" class="flex items-center gap-2 overflow-x-auto pb-1">
         <button role="tab" aria-selected="true" class="shrink-0 rounded-full bg-light-primary-container text-light-on-primary-container px-4 py-1.5 font-label text-label-sm" data-design-text-token="label-sm">Barnaby (Dog)</button>
@@ -95,6 +95,31 @@
         </div>
       </section>
     </main>
+
+    <!-- Unified 5-Tab Bottom Navigation (Vet Active) -->
+    <nav aria-label="Primary navigation" class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-light-surface-container-lowest border-t border-light-outline-variant px-1.5 py-1.5 grid grid-cols-5 z-20">
+      <a href="../home-mobile/Home.html" class="flex flex-col items-center justify-center gap-0.5 py-1 text-light-on-surface-variant hover:text-light-on-surface">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">home</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Home</span>
+      </a>
+      <a href="../add-pet-mobile/AddPetCustomAnimal.html" class="flex flex-col items-center justify-center gap-0.5 py-1 text-light-on-surface-variant hover:text-light-on-surface">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">pets</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Pets</span>
+      </a>
+      <a href="../nutrition-care-mobile/NutritionAndCare.html" class="flex flex-col items-center justify-center gap-0.5 py-1 text-light-on-surface-variant hover:text-light-on-surface">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">restaurant</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Care</span>
+      </a>
+      <a href="../ask-sparky-mobile/AskSparkyAI.html" class="flex flex-col items-center justify-center gap-0.5 py-1 text-light-on-surface-variant hover:text-light-on-surface">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">chat_bubble_outline</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Sparky</span>
+      </a>
+      <a href="../vet-summary-mobile/VetCareAndReminders.html" class="flex flex-col items-center justify-center gap-0.5 py-1 text-light-primary">
+        <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">medical_information</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Vet</span>
+        <span class="w-5 h-0.5 rounded-full bg-light-primary"></span>
+      </a>
+    </nav>
   </div>
 
   <script>
@@ -200,6 +225,9 @@
           .then((r) => r.json())
           .then((data) => {
             if (!data.ok || !Array.isArray(data.pets) || data.pets.length === 0) return;
+            let savedName = "";
+            try { savedName = (JSON.parse(localStorage.getItem("petkind_active_pet") || "null")?.name || "").toLowerCase(); } catch {}
+            let defaultBtn = null;
             tabs.innerHTML = "";
             data.pets.forEach((p, idx) => {
               const b = document.createElement("button");
@@ -217,6 +245,7 @@
                 });
                 b.setAttribute("aria-selected", "true");
                 b.className = "shrink-0 rounded-full bg-light-primary-container text-light-on-primary-container px-4 py-1.5 font-label text-label-sm";
+                try { localStorage.setItem("petkind_active_pet", JSON.stringify({ name: p.name, species: p.species, summary: p.habitat_notes || p.diet_notes || "" })); } catch {}
                 if (weightBadge) weightBadge.textContent = p.weight_lbs ? `${p.weight_lbs} lbs` : p.species;
                 summaryBox.innerHTML = `
                   <p><strong class="text-light-on-surface">Species &amp; Morph:</strong> ${p.species}${p.breed_or_morph ? " · " + p.breed_or_morph : ""}</p>
@@ -224,8 +253,10 @@
                   <p><strong class="text-light-on-surface">Diet &amp; Notes:</strong> ${p.diet_notes || "Tracked in PetKind"}</p>
                 `;
               });
+              if (savedName && p.name && p.name.toLowerCase() === savedName) defaultBtn = b;
               tabs.appendChild(b);
             });
+            if (defaultBtn) defaultBtn.click();
           })
           .catch(() => {});
       }
