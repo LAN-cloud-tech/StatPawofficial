@@ -286,20 +286,38 @@
         .then((r) => r.json())
         .then((data) => {
           if (!data.ok || !Array.isArray(data.guides) || !grid) return;
+          const imgMap = {
+            ferret: "../../images/species_ferret_illustration.jpg",
+            hedgehog: "../../images/species_hedgehog_illustration.jpg",
+            chinchilla: "../../images/species_chinchilla_illustration.jpg",
+            "guinea pig": "../../images/species_guinea_pig_illustration.jpg",
+            turtle: "../../images/species_turtle_tortoise_illustration.jpg",
+            tortoise: "../../images/species_turtle_tortoise_illustration.jpg",
+            snake: "../../images/species_snake_python_illustration.jpg",
+            python: "../../images/species_snake_python_illustration.jpg",
+            fish: "../../images/species_fish_aquatic_illustration.jpg",
+            betta: "../../images/species_fish_aquatic_illustration.jpg",
+            parrot: "../../images/species_parrot_macaw_illustration.jpg",
+            macaw: "../../images/species_parrot_macaw_illustration.jpg",
+          };
           const shown = new Set(["axolotl", "cockatiel", "leopard gecko", "sugar glider"]);
           data.guides.forEach((g) => {
             const sp = (g.species || "").replace(/_/g, " ").toLowerCase();
             if (!sp || shown.has(sp) || sp === "dog" || sp === "cat" || sp === "bearded dragon" || sp === "rabbit") return;
             shown.add(sp);
             const art = document.createElement("article");
-            art.className = "h-full rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-5 flex flex-col gap-2 shadow-sm";
+            const imgSrc = imgMap[sp] || "../../images/petkind_logo.jpg";
+            art.className = "h-full rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-5 flex gap-4 items-start shadow-sm";
             art.innerHTML = `
-              <div class="flex items-center justify-between gap-2">
-                <h3 class="font-title text-title-md text-light-on-surface capitalize">${sp}</h3>
-                <span class="rounded-full bg-light-surface-container text-light-on-surface-variant px-2.5 py-0.5 font-label text-label-sm">${g.safety_level || "guide"}</span>
+              <img src="${imgSrc}" alt="${sp} illustration" class="w-20 h-20 rounded-md object-cover shrink-0" />
+              <div class="flex flex-col gap-1.5 min-w-0">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="font-title text-title-md text-light-on-surface capitalize">${sp}</h3>
+                  <span class="rounded-full bg-light-surface-container text-light-on-surface-variant px-2.5 py-0.5 font-label text-label-sm">${g.safety_level || "guide"}</span>
+                </div>
+                <p class="font-body text-body-md text-light-on-surface-variant text-pretty">${g.summary}</p>
+                <span class="mt-auto font-label text-label-sm text-light-on-surface-variant">Credited: ${g.source_credit || "ARAV / AEMV"}</span>
               </div>
-              <p class="font-body text-body-md text-light-on-surface-variant text-pretty">${g.summary}</p>
-              <span class="mt-auto font-label text-label-sm text-light-on-surface-variant">Credited: ${g.source_credit || "ARAV / AEMV"}</span>
             `;
             grid.appendChild(art);
           });
