@@ -1,6 +1,6 @@
 {
-  "name": "StatPaw — Pet Health & Activity Tracker",
-  "short_name": "StatPaw",
+  "name": "PetKind — Pet Health & Activity Tracker",
+  "short_name": "PetKind",
   "description": "Track feeding, walking, health, and care for all your pets. Free for cats and dogs. Premium unlocks all animals.",
   "start_url": "/",
   "display": "standalone",

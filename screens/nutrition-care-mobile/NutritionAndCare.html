@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nutrition &amp; Care Guide — PetKind</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Alatsi&family=Instrument+Sans:wght@400;500;600;700&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body">
+  <div class="min-h-screen max-w-md mx-auto bg-light-surface flex flex-col justify-between pb-20">
+    <!-- Top Header -->
+    <header class="px-4 pt-4 pb-3 flex items-center justify-between gap-3">
+      <div>
+        <h1 class="font-headline text-headline-lg-mobile text-light-on-surface" data-design-text-token="headline-lg-mobile">Nutrition &amp; Care</h1>
+        <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Veterinary feeding &amp; safety guides</p>
+      </div>
+    </header>
+
+    <main class="px-4 flex-1 flex flex-col gap-5">
+      <!-- Search Bar -->
+      <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-1">
+        <div class="relative flex items-center">
+          <span class="material-symbols-outlined absolute left-3.5 text-light-on-surface-variant text-title-lg" aria-hidden="true">search</span>
+          <input
+            type="search"
+            placeholder="Search foods, toxic items, or nutrients..."
+            class="w-full rounded-full bg-light-surface-container-lowest border border-light-outline-variant pl-10 pr-4 py-2.5 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary"
+          >
+        </div>
+      </label>
+
+      <!-- Species Filter Tabs -->
+      <div role="tablist" aria-label="Species guides" class="flex items-center gap-2 overflow-x-auto pb-1">
+        <button role="tab" aria-selected="true" class="shrink-0 rounded-full bg-light-primary-container text-light-on-primary-container px-4 py-1.5 font-label text-label-lg" data-design-text-token="label-lg">Dog (Free)</button>
+        <button role="tab" aria-selected="false" class="shrink-0 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant px-4 py-1.5 font-label text-label-lg" data-design-text-token="label-lg">Cat (Free)</button>
+        <button role="tab" aria-selected="false" class="shrink-0 rounded-full bg-light-surface-container-low border border-light-outline-variant text-premium px-4 py-1.5 font-label text-label-lg" data-design-text-token="label-lg">Reptile ($5)</button>
+        <button role="tab" aria-selected="false" class="shrink-0 rounded-full bg-light-surface-container-low border border-light-outline-variant text-premium px-4 py-1.5 font-label text-label-lg" data-design-text-token="label-lg">Custom ($5)</button>
+      </div>
+
+      <!-- Daily Macronutrient & Hydration Targets -->
+      <section aria-labelledby="macro-heading" class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-4 flex flex-col gap-3 shadow-sm">
+        <div class="flex items-center justify-between gap-2">
+          <h2 id="macro-heading" class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Adult Dog Targets</h2>
+          <span class="shrink-0 font-mono text-mono-md text-light-primary tabular-nums" data-design-text-token="mono-md">25–30 kcal/lb</span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5 text-center">
+          <div class="rounded-lg bg-light-surface-container-low p-2.5">
+            <span class="font-mono text-mono-md text-light-on-surface block tabular-nums" data-design-text-token="mono-md">18–22%+</span>
+            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Protein (AAFCO)</span>
+          </div>
+          <div class="rounded-lg bg-light-surface-container-low p-2.5">
+            <span class="font-mono text-mono-md text-light-on-surface block tabular-nums" data-design-text-token="mono-md">5.5–15%</span>
+            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Fat (AAFCO)</span>
+          </div>
+          <div class="rounded-lg bg-light-surface-container-low p-2.5">
+            <span class="font-mono text-mono-md text-light-on-surface block tabular-nums" data-design-text-token="mono-md">30 ml/lb</span>
+            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Water / Day</span>
+          </div>
+        </div>
+        <p class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">
+          Source: WSAVA Global Nutrition Guidelines &amp; AAFCO Dog Nutrient Profiles (treats &lt;10% daily kcal).
+        </p>
+      </section>
+
+      <!-- Safe vs Toxic Foods Reference -->
+      <section aria-labelledby="food-safety-heading" class="flex flex-col gap-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <h2 id="food-safety-heading" class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Food Safety Quick Check</h2>
+          <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">ASPCA Poison Control</span>
+        </div>
+        <div class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant divide-y divide-light-outline-variant">
+          <div class="p-3.5 flex items-center justify-between gap-3">
+            <div>
+              <p class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Blueberries &amp; Pumpkin</p>
+              <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Antioxidants &amp; soluble fiber; serve plain</p>
+            </div>
+            <span class="rounded-full bg-success text-on-success px-2.5 py-0.5 font-label text-label-sm shrink-0" data-design-text-token="label-sm">Safe</span>
+          </div>
+
+          <div class="p-3.5 flex items-center justify-between gap-3">
+            <div>
+              <p class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Peanut Butter (Unsalted)</p>
+              <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Verify zero xylitol / birch sugar on label</p>
+            </div>
+            <span class="rounded-full bg-warning text-on-warning px-2.5 py-0.5 font-label text-label-sm shrink-0" data-design-text-token="label-sm">Caution</span>
+          </div>
+
+          <div class="p-3.5 flex items-center justify-between gap-3">
+            <div>
+              <p class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Grapes, Raisins &amp; Onions</p>
+              <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Acute kidney &amp; red blood cell toxicity</p>
+            </div>
+            <span class="rounded-full bg-light-error text-light-on-error px-2.5 py-0.5 font-label text-label-sm shrink-0" data-design-text-token="label-sm">Toxic</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Preventative Care Essentials -->
+      <section aria-labelledby="care-essentials-heading" class="rounded-xl bg-light-surface-container-low border border-light-outline-variant p-4 flex flex-col gap-2">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-light-primary text-title-lg" aria-hidden="true">health_and_safety</span>
+            <h2 id="care-essentials-heading" class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Preventative Care Checklist</h2>
+          </div>
+          <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">AVMA</span>
+        </div>
+        <ul class="flex flex-col gap-1.5 font-body text-body-md text-light-on-surface-variant list-disc pl-5">
+          <li>Brush teeth 3x/week with VOHC-accepted enzymatic paste</li>
+          <li>Year-round heartworm, flea, and tick preventative</li>
+          <li>Annual wellness exam &amp; bi-annual fecal screening</li>
+        </ul>
+      </section>
+
+      <!-- Exotic & Illustrated Species Care Guides -->
+      <section aria-labelledby="exotic-guides-heading" class="flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 id="exotic-guides-heading" class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Exotic Species Guides</h2>
+          <span class="rounded-full bg-premium text-on-premium px-2.5 py-0.5 font-label text-label-sm shrink-0" data-design-text-token="label-sm">$5 one-time</span>
+        </div>
+
+        <article class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-3.5 flex gap-3 items-start shadow-sm">
+          <img src="../../images/species_axolotl_illustration.jpg" alt="Axolotl illustration" class="w-16 h-16 rounded-md object-cover shrink-0" />
+          <div class="flex flex-col gap-1 min-w-0">
+            <div class="flex flex-wrap items-center justify-between gap-1">
+              <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Axolotl</h3>
+              <span class="font-mono text-mono-md text-light-primary" data-design-text-token="mono-md">60–64°F</span>
+            </div>
+            <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">Earthworms &amp; sinking carnivore pellets every 2–3 days. Bare-bottom or fine sand only; avoid gravel &amp; copper treatments.</p>
+            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Source: ARAV Amphibian Husbandry</span>
+          </div>
+        </article>
+
+        <article class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-3.5 flex gap-3 items-start shadow-sm">
+          <img src="../../images/species_cockatiel_illustration.jpg" alt="Cockatiel illustration" class="w-16 h-16 rounded-md object-cover shrink-0" />
+          <div class="flex flex-col gap-1 min-w-0">
+            <div class="flex flex-wrap items-center justify-between gap-1">
+              <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Cockatiel</h3>
+              <span class="font-mono text-mono-md text-light-primary" data-design-text-token="mono-md">70% Pellets</span>
+            </div>
+            <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">Formulated pellets, leafy greens &amp; sprouts; limit seeds to &lt;15%. Avocado, chocolate &amp; PTFE fumes are fatal.</p>
+            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Source: AAV &amp; ASPCA</span>
+          </div>
+        </article>
+
+        <article class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-3.5 flex gap-3 items-start shadow-sm">
+          <img src="../../images/species_leopard_gecko_illustration.jpg" alt="Leopard Gecko illustration" class="w-16 h-16 rounded-md object-cover shrink-0" />
+          <div class="flex flex-col gap-1 min-w-0">
+            <div class="flex flex-wrap items-center justify-between gap-1">
+              <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Leopard Gecko</h3>
+              <span class="font-mono text-mono-md text-light-primary" data-design-text-token="mono-md">88–92°F</span>
+            </div>
+            <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Gut-loaded dubia roaches &amp; crickets dusted with calcium + D3. Provide a humid moss hide; never use loose calci-sand.</p>
+            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Source: ARAV Reptile Guidelines</span>
+          </div>
+        </article>
+
+        <article class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-3.5 flex gap-3 items-start shadow-sm">
+          <img src="../../images/species_sugar_glider_illustration.jpg" alt="Sugar Glider illustration" class="w-16 h-16 rounded-md object-cover shrink-0" />
+          <div class="flex flex-col gap-1 min-w-0">
+            <div class="flex flex-wrap items-center justify-between gap-1">
+              <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Sugar Glider</h3>
+              <span class="font-mono text-mono-md text-light-primary" data-design-text-token="mono-md">2:1 Ca:P</span>
+            </div>
+            <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Nocturnal BML or HPW nectar mix + gut-loaded insects &amp; low-oxalate produce. Avoid garlic, onions, grapes &amp; high-fat seeds.</p>
+            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Source: AEMV Exotic Mammal Care</span>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <!-- Persistent 4-Tab Bottom Navigation (Nutrition Active) -->
+    <nav aria-label="Primary navigation" class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-light-surface-container-lowest border-t border-light-outline-variant px-2 py-1.5 grid grid-cols-4 z-20">
+      <a href="../home-mobile/Home.html" class="flex flex-col items-center justify-center gap-0.5 py-1 text-light-on-surface-variant hover:text-light-on-surface">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">home</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Home</span>
+      </a>
+      <a href="../add-pet-mobile/AddPetCustomAnimal.html" class="flex flex-col items-center justify-center gap-0.5 py-1 text-light-on-surface-variant hover:text-light-on-surface">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">pets</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Pets</span>
+      </a>
+      <a href="../nutrition-care-mobile/NutritionAndCare.html" class="flex flex-col items-center justify-center gap-0.5 py-1 text-light-primary">
+        <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">restaurant</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Nutrition</span>
+        <span class="w-6 h-0.5 rounded-full bg-light-primary"></span>
+      </a>
+      <a href="../ask-sparky-mobile/AskSparkyAI.html" class="flex flex-col items-center justify-center gap-0.5 py-1 text-light-on-surface-variant hover:text-light-on-surface">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">menu</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">More</span>
+      </a>
+    </nav>
+  </div>
+</body>
+</html>

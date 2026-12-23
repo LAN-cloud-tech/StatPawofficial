@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ask Sparky (Desktop) — PetKind</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Alatsi&family=Instrument+Sans:wght@400;500;600;700&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body">
+  <div class="min-h-screen flex bg-light-surface">
+    <!-- Persistent Left Navigation Rail -->
+    <aside class="w-60 shrink-0 min-h-screen bg-light-surface-container-lowest border-r border-light-outline-variant p-5 flex flex-col justify-between">
+      <div class="flex flex-col gap-6">
+        <div class="flex items-center gap-3">
+          <img src="../../images/petkind_logo.jpg" alt="PetKind logo" class="w-10 h-10 rounded-md object-cover" />
+          <div>
+            <span class="font-headline text-headline-md text-light-on-surface block leading-tight" data-design-text-token="headline-md">PetKind</span>
+            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">All-Species Care</span>
+          </div>
+        </div>
+
+        <nav aria-label="Desktop navigation" class="flex flex-col gap-1.5">
+          <a href="../home-desktop/HomeDesktop.html" class="flex items-center gap-3 rounded-full hover:bg-light-surface-container-low text-light-on-surface-variant px-4 py-2.5 font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">home</span>
+            <span data-design-text-token="label-lg">Home</span>
+          </a>
+          <a href="../add-pet-desktop/AddPetCustomAnimalDesktop.html" class="flex items-center gap-3 rounded-full hover:bg-light-surface-container-low text-light-on-surface-variant px-4 py-2.5 font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">pets</span>
+            <span data-design-text-token="label-lg">Pets &amp; Custom</span>
+          </a>
+          <a href="../nutrition-care-desktop/NutritionAndCareDesktop.html" class="flex items-center gap-3 rounded-full hover:bg-light-surface-container-low text-light-on-surface-variant px-4 py-2.5 font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">restaurant</span>
+            <span data-design-text-token="label-lg">Nutrition &amp; Care</span>
+          </a>
+          <a href="../vet-summary-desktop/VetCareAndRemindersDesktop.html" class="flex items-center gap-3 rounded-full hover:bg-light-surface-container-low text-light-on-surface-variant px-4 py-2.5 font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">medical_information</span>
+            <span data-design-text-token="label-lg">Vet Summary &amp; Meds</span>
+          </a>
+          <a href="../ask-sparky-desktop/AskSparkyDesktop.html" class="flex items-center gap-3 rounded-full bg-light-surface-container text-light-primary px-4 py-2.5 font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">chat_bubble_outline</span>
+            <span data-design-text-token="label-lg">Ask Sparky</span>
+          </a>
+          <a href="../emergency-triage-desktop/EmergencyTriageDesktop.html" class="flex items-center gap-3 rounded-full hover:bg-light-error-container text-light-error px-4 py-2.5 font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">e911_emergency</span>
+            <span data-design-text-token="label-lg">Emergency Help</span>
+          </a>
+          <a href="../agent-ops-desktop/AgentOperationsDesktop.html" class="flex items-center gap-3 rounded-full hover:bg-light-surface-container-low text-light-on-surface-variant px-4 py-2.5 font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">tune</span>
+            <span data-design-text-token="label-lg">System &amp; Agents</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="rounded-xl bg-light-surface-container-low border border-light-outline-variant p-4 flex flex-col gap-1.5">
+        <span class="font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">PetKind Plus</span>
+        <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">
+          Dogs &amp; cats free forever. All extra functions &amp; unlimited pets $5 one-time.
+        </p>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="px-8 py-5 border-b border-light-outline-variant bg-light-surface-container-lowest">
+        <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Ask Sparky</h1>
+        <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Answers grounded in your pet profiles, custom animal notes, and veterinary nutrition guides</p>
+      </header>
+
+      <main class="p-8 max-w-6xl w-full mx-auto grid grid-cols-12 gap-6 items-start">
+        <!-- Left 4 Columns: Pet Context Selector -->
+        <section class="col-span-4 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-5 flex flex-col gap-3 shadow-sm">
+          <h2 class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Included Pet Context</h2>
+          <div class="flex flex-col gap-2">
+            <div class="rounded-lg bg-light-surface-container-low p-3 flex items-center justify-between">
+              <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Barnaby (Dog)</span>
+              <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">64 lbs · 916 RER</span>
+            </div>
+            <div class="rounded-lg bg-light-surface-container-low p-3 flex items-center justify-between">
+              <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Mochi (Cat)</span>
+              <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">9.8 lbs · 227 RER</span>
+            </div>
+            <div class="rounded-lg bg-light-surface-container-low p-3 flex items-center justify-between">
+              <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Pip (Custom Axolotl)</span>
+              <span class="font-mono text-mono-md text-light-on-surface-variant" data-design-text-token="mono-md">60–64°F</span>
+            </div>
+          </div>
+          <div class="mt-2 pt-3 border-t border-light-outline-variant flex flex-col gap-1">
+            <span class="font-label text-label-sm text-light-tertiary" data-design-text-token="label-sm">3-Phase RAG Safety Guardrails</span>
+            <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">
+              Answers cite WSAVA, AAHA/AVMA, ASPCA 2025, and ARAV/AAV/AEMV—and escalate red-flag symptoms straight to 24/7 ER.
+            </p>
+          </div>
+        </section>
+
+        <!-- Right 8 Columns: Conversation -->
+        <section class="col-span-8 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-6 flex flex-col gap-5 shadow-sm">
+          <div class="flex flex-col gap-4">
+            <div class="self-end max-w-lg rounded-xl rounded-br-sm bg-light-primary-container text-light-on-primary-container px-4 py-3">
+              <p class="font-body text-body-md" data-design-text-token="body-md">Can Barnaby and Mochi both eat pumpkin tonight, and when is Pip's next water change?</p>
+            </div>
+
+            <div class="self-start max-w-xl rounded-xl rounded-bl-sm bg-light-surface-container-low border border-light-outline-variant p-4 flex flex-col gap-2.5">
+              <span class="font-label text-label-sm text-light-tertiary" data-design-text-token="label-sm">Sparky · Cited: WSAVA, ASPCA 2025 &amp; ARAV</span>
+              <p class="font-body text-body-md text-light-on-surface text-pretty" data-design-text-token="body-md">
+                Yes — plain, unsweetened pumpkin is safe for both (keep treats under 10% of daily WSAVA calories):
+              </p>
+              <ul class="flex flex-col gap-1 font-body text-body-md text-light-on-surface-variant list-disc pl-5">
+                <li><strong class="text-light-on-surface">Barnaby (64 lbs · ~916 kcal RER):</strong> 2 tbsp mixed into his 6:00 PM kibble.</li>
+                <li><strong class="text-light-on-surface">Mochi (9.8 lbs · ~227 kcal RER):</strong> 1 tsp alongside her evening wet pouch.</li>
+              </ul>
+              <p class="font-body text-body-md text-light-on-surface text-pretty" data-design-text-token="body-md">
+                For <strong class="text-light-on-surface">Pip</strong>, your custom care notes schedule a 20% coldwater tank change tomorrow morning.
+              </p>
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-light-outline-variant flex items-center gap-3">
+            <input type="text" placeholder="Ask Sparky about any pet, diet, or symptom..." class="flex-1 rounded-full bg-light-surface border border-light-outline-variant px-4 py-2.5 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary" />
+            <button type="button" class="inline-flex items-center gap-2 rounded-full bg-light-primary-container hover:bg-light-primary text-light-on-primary-container px-5 py-2.5 font-label text-label-lg transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-lg">Send</span>
+            </button>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

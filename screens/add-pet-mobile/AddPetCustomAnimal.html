@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Add Pet &amp; Custom Animal — PetKind</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Alatsi&family=Instrument+Sans:wght@400;500;600;700&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body">
+  <div class="min-h-screen max-w-md mx-auto bg-light-surface flex flex-col pb-8">
+    <!-- Contextual Task Header -->
+    <header class="px-4 py-4 border-b border-light-outline-variant bg-light-surface-container-lowest flex items-center justify-between gap-3 sticky top-0 z-10">
+      <a href="../home-mobile/Home.html" aria-label="Back to Home" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-surface-container-low hover:bg-light-surface-container text-light-on-surface">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_back</span>
+      </a>
+      <h1 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Add a Pet</h1>
+      <span class="w-9" aria-hidden="true"></span>
+    </header>
+
+    <main class="px-4 pt-5 flex-1 flex flex-col gap-6">
+      <!-- Free Forever Tier: Dog & Cat -->
+      <section aria-labelledby="free-tier-heading" class="flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 id="free-tier-heading" class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Free Forever</h2>
+          <span data-component-id="badge-status-free" data-component-type="badge" data-component-variant="success" role="status" class="rounded-full bg-success text-on-success px-3 py-0.5 font-label text-label-sm" data-design-text-token="label-sm">$0 · Dog &amp; Cat</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 items-stretch">
+          <button type="button" class="species-btn h-full text-left rounded-xl bg-light-surface-container-lowest border-2 border-light-primary p-3.5 flex flex-col gap-2 shadow-sm" data-tier="free" data-species="Dog">
+            <img src="../../images/pet_dog_golden.jpg" alt="Dog option" class="w-full h-24 object-cover rounded-md" />
+            <div class="flex items-center justify-between">
+              <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Dog</span>
+              <span class="material-symbols-outlined text-light-primary text-title-md" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">check_circle</span>
+            </div>
+            <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Full care, nutrition &amp; SparkyAI</p>
+          </button>
+
+          <button type="button" class="species-btn h-full text-left rounded-xl bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary p-3.5 flex flex-col gap-2 shadow-sm" data-tier="free" data-species="Cat">
+            <img src="../../images/pet_cat_tabby.jpg" alt="Cat option" class="w-full h-24 object-cover rounded-md" />
+            <div class="flex items-center justify-between">
+              <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Cat</span>
+              <span class="font-label text-label-sm text-success" data-design-text-token="label-sm">Free</span>
+            </div>
+            <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Full care, nutrition &amp; SparkyAI</p>
+          </button>
+        </div>
+      </section>
+
+      <!-- $5 one-time Premium Tier: Every Other Legally Owned Animal -->
+      <section aria-labelledby="premium-tier-heading" class="flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 id="premium-tier-heading" class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Exotic &amp; Other Pets</h2>
+          <span data-component-id="badge-status-premium" data-component-type="badge" data-component-variant="status" role="status" class="shrink-0 rounded-full bg-premium text-on-premium px-3 py-0.5 font-label text-label-sm" data-design-text-token="label-sm">$5 one-time Premium</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 items-stretch">
+          <button type="button" class="species-btn h-full text-left rounded-xl bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant p-3.5 flex flex-col gap-2" data-tier="premium" data-species="Bearded Dragon">
+            <img src="../../images/pet_bearded_dragon.jpg" alt="Reptile option" class="w-full h-24 object-cover rounded-md" />
+            <div class="flex items-center justify-between">
+              <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Reptiles</span>
+              <span class="font-label text-label-sm text-premium" data-design-text-token="label-sm">$5 one-time</span>
+            </div>
+            <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">UVB, basking &amp; gut-loading</p>
+          </button>
+
+          <button type="button" class="species-btn h-full text-left rounded-xl bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant p-3.5 flex flex-col gap-2" data-tier="premium" data-species="Rabbit">
+            <img src="../../images/pet_rabbit_lop.jpg" alt="Small mammal option" class="w-full h-24 object-cover rounded-md" />
+            <div class="flex items-center justify-between">
+              <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Small Mammals</span>
+              <span class="font-label text-label-sm text-premium" data-design-text-token="label-sm">$5 one-time</span>
+            </div>
+            <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Rabbits, ferrets, chinchillas</p>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 items-stretch">
+          <button type="button" class="species-btn h-full text-left rounded-xl bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant p-3.5 flex flex-col gap-2" data-tier="premium" data-species="Axolotl">
+            <img src="../../images/species_axolotl_illustration.jpg" alt="Axolotl illustration" class="w-full h-24 object-cover rounded-md" />
+            <div class="flex flex-wrap items-center justify-between gap-1">
+              <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Axolotl</span>
+              <span class="font-label text-label-sm text-premium shrink-0" data-design-text-token="label-sm">$5 one-time</span>
+            </div>
+            <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">60–64°F coldwater &amp; earthworms</p>
+          </button>
+
+          <button type="button" class="species-btn h-full text-left rounded-xl bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant p-3.5 flex flex-col gap-2" data-tier="premium" data-species="Cockatiel">
+            <img src="../../images/species_cockatiel_illustration.jpg" alt="Cockatiel illustration" class="w-full h-24 object-cover rounded-md" />
+            <div class="flex flex-wrap items-center justify-between gap-1">
+              <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Cockatiel</span>
+              <span class="font-label text-label-sm text-premium shrink-0" data-design-text-token="label-sm">$5 one-time</span>
+            </div>
+            <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Pellets, greens &amp; foraging</p>
+          </button>
+
+          <button type="button" class="species-btn h-full text-left rounded-xl bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant p-3.5 flex flex-col gap-2" data-tier="premium" data-species="Leopard Gecko">
+            <img src="../../images/species_leopard_gecko_illustration.jpg" alt="Leopard Gecko illustration" class="w-full h-24 object-cover rounded-md" />
+            <div class="flex flex-wrap items-center justify-between gap-1">
+              <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Leopard Gecko</span>
+              <span class="font-label text-label-sm text-premium shrink-0" data-design-text-token="label-sm">$5 one-time</span>
+            </div>
+            <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">88–92°F warm hide &amp; calcium</p>
+          </button>
+
+          <button type="button" class="species-btn h-full text-left rounded-xl bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant p-3.5 flex flex-col gap-2" data-tier="premium" data-species="Sugar Glider">
+            <img src="../../images/species_sugar_glider_illustration.jpg" alt="Sugar Glider illustration" class="w-full h-24 object-cover rounded-md" />
+            <div class="flex flex-wrap items-center justify-between gap-1">
+              <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Sugar Glider</span>
+              <span class="font-label text-label-sm text-premium shrink-0" data-design-text-token="label-sm">$5 one-time</span>
+            </div>
+            <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Nocturnal diet &amp; bonding pouch</p>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <span class="rounded-full bg-light-surface-container-lowest border border-light-outline-variant px-3 py-1 font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Birds &amp; Parrots</span>
+          <span class="rounded-full bg-light-surface-container-lowest border border-light-outline-variant px-3 py-1 font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Aquatics &amp; Amphibians</span>
+          <span class="rounded-full bg-light-surface-container-lowest border border-light-outline-variant px-3 py-1 font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Equine &amp; Livestock</span>
+        </div>
+      </section>
+
+      <!-- Custom Animal Builder (Fill in info yourself) -->
+      <section aria-labelledby="custom-animal-heading" class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-4 flex flex-col gap-4 shadow-sm">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h2 id="custom-animal-heading" class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Custom Animal Builder</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">Add any legally owned animal and enter your own care &amp; diet details.</p>
+          </div>
+          <span class="rounded-full bg-premium text-on-premium px-2.5 py-0.5 font-label text-label-sm shrink-0" data-design-text-token="label-sm">$5 one-time</span>
+        </div>
+
+        <form class="flex flex-col gap-3.5">
+          <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-1">
+            <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Pet Name &amp; Species</span>
+            <input type="text" value="Pip — Axolotl (Ambystoma mexicanum)" class="w-full rounded-md bg-light-surface border border-light-outline-variant px-3.5 py-2 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary" />
+          </label>
+
+          <div class="grid grid-cols-2 gap-3">
+            <label class="flex flex-col gap-1">
+              <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Temp / Habitat</span>
+              <input type="text" value="60–64°F Coldwater" class="w-full rounded-md bg-light-surface border border-light-outline-variant px-3 py-2 font-mono text-mono-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary" />
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Feeding Cadence</span>
+              <input type="text" value="Every 2–3 days" class="w-full rounded-md bg-light-surface border border-light-outline-variant px-3 py-2 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary" />
+            </label>
+          </div>
+
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Custom Diet &amp; Care Notes</span>
+            <textarea rows="3" class="w-full rounded-md bg-light-surface border border-light-outline-variant px-3.5 py-2 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">Earthworms &amp; sinking carnivore pellets. Keep tank unheated, 20% weekly water change, no gravel substrate.</textarea>
+          </label>
+
+          <label class="flex items-center justify-between gap-3 rounded-lg bg-light-surface-container-low p-3 cursor-pointer">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-light-tertiary text-title-lg" aria-hidden="true">auto_awesome</span>
+              <span class="font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">Feed custom info into SparkyAI</span>
+            </div>
+            <input type="checkbox" checked class="w-5 h-5 rounded border-light-outline-variant text-light-tertiary focus:ring-light-tertiary" />
+          </label>
+
+          <button
+            data-component-id="button-primary"
+            data-component-type="button"
+            data-component-variant="primary"
+            type="button"
+            class="mt-1 w-full inline-flex items-center justify-center gap-2 rounded-full bg-light-primary-container hover:bg-light-primary text-light-on-primary-container px-6 py-3.5 font-label text-label-lg transition-colors duration-state-change ease-state-change"
+          >
+            <span data-design-text-token="label-lg">Save Custom Animal ($5 one-time Plan)</span>
+          </button>
+        </form>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

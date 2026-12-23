@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Badge — SparkyPet Design System</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Alatsi&family=Instrument+Sans:wght@400;500;600;700&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body p-8 max-w-5xl mx-auto">
+
+  <header class="mb-12">
+    <h1 class="font-headline text-headline-lg text-light-on-surface mb-2">Badge</h1>
+    <p class="font-body text-body-md text-light-on-surface-variant">
+      Compact pill indicators for Free vs $5 Premium tiers, SparkyAI sync status, and care alerts.
+    </p>
+  </header>
+
+  <section class="mb-12">
+    <h2 class="font-headline text-headline-md text-light-on-surface mb-2">numeric</h2>
+    <p class="font-body text-body-md text-light-on-surface-variant mb-6">
+      Displays active care task counts or unread SparkyAI tips.
+    </p>
+    <div class="flex flex-wrap items-center gap-4">
+      <!-- COMPONENT: badge-numeric -->
+      <span
+        data-component-id="badge-numeric"
+        data-component-type="badge"
+        data-component-variant="numeric"
+        role="status"
+        class="inline-flex items-center justify-center min-w-6 h-6 px-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm tabular-nums"
+      >
+        <span data-design-text-token="label-sm">3</span>
+      </span>
+    </div>
+  </section>
+
+  <section class="mb-12">
+    <h2 class="font-headline text-headline-md text-light-on-surface mb-2">status</h2>
+    <p class="font-body text-body-md text-light-on-surface-variant mb-6">
+      Indicates Free (Dog &amp; Cat), $5 Premium, or Vet-Verified status.
+    </p>
+    <div class="flex flex-wrap items-center gap-4">
+      <!-- COMPONENT: badge-status-free -->
+      <span
+        data-component-id="badge-status-free"
+        data-component-type="badge"
+        data-component-variant="success"
+        role="status"
+        class="inline-flex items-center gap-1 rounded-full bg-success text-on-success px-3 py-1 font-label text-label-sm"
+      >
+        <span data-design-text-token="label-sm">Free · Dog &amp; Cat</span>
+      </span>
+
+      <!-- COMPONENT: badge-status-premium -->
+      <span
+        data-component-id="badge-status-premium"
+        data-component-type="badge"
+        data-component-variant="status"
+        role="status"
+        class="inline-flex items-center gap-1 rounded-full bg-premium text-on-premium px-3 py-1 font-label text-label-sm"
+      >
+        <span data-design-text-token="label-sm">$5/mo Premium</span>
+      </span>
+
+      <!-- COMPONENT: badge-status-ai -->
+      <span
+        data-component-id="badge-status-ai"
+        data-component-type="badge"
+        data-component-variant="status"
+        role="status"
+        class="inline-flex items-center gap-1 rounded-full bg-light-tertiary text-light-on-tertiary px-3 py-1 font-label text-label-sm"
+      >
+        <span data-design-text-token="label-sm">SparkyAI Synced</span>
+      </span>
+    </div>
+  </section>
+
+  <section class="mb-12">
+    <h2 class="font-headline text-headline-md text-light-on-surface mb-2">dot</h2>
+    <p class="font-body text-body-md text-light-on-surface-variant mb-6">
+      Subtle presence indicator for live SparkyAI context sync.
+    </p>
+    <div class="flex flex-wrap items-center gap-4">
+      <!-- COMPONENT: badge-dot -->
+      <span
+        data-component-id="badge-dot"
+        data-component-type="badge"
+        data-component-variant="dot"
+        role="status"
+        aria-label="SparkyAI live sync active"
+        class="inline-block w-2.5 h-2.5 rounded-full bg-success"
+      >
+      </span>
+    </div>
+  </section>
+
+</body>
+</html>

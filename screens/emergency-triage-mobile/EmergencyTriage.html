@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Emergency Help &amp; Vet Finder — PetKind</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Alatsi&family=Instrument+Sans:wght@400;500;600;700&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body">
+  <div class="min-h-screen max-w-md mx-auto bg-light-surface flex flex-col pb-10">
+    <!-- Contextual Header -->
+    <header class="px-4 py-4 border-b border-light-outline-variant bg-light-surface-container-lowest flex items-center justify-between gap-3 sticky top-0 z-10">
+      <a href="../home-mobile/Home.html" aria-label="Back to Home" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-surface-container-low hover:bg-light-surface-container text-light-on-surface">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_back</span>
+      </a>
+      <h1 class="font-headline text-headline-md text-light-error" data-design-text-token="headline-md">Emergency Care</h1>
+      <span class="w-9" aria-hidden="true"></span>
+    </header>
+
+    <main class="px-4 pt-5 flex-1 flex flex-col gap-5">
+      <!-- Location-Functional Search Bar -->
+      <section aria-labelledby="location-heading" class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-4 flex flex-col gap-3 shadow-sm">
+        <div class="flex items-center justify-between gap-2">
+          <h2 id="location-heading" class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Your Location</h2>
+          <button id="useGpsBtn" type="button" class="inline-flex items-center gap-1 rounded-full bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant px-3 py-1 font-label text-label-sm text-light-primary">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">my_location</span>
+            <span data-design-text-token="label-sm">Use GPS</span>
+          </button>
+        </div>
+        <div class="relative flex items-center">
+          <span class="material-symbols-outlined absolute left-3.5 text-light-on-surface-variant text-title-lg" aria-hidden="true">location_on</span>
+          <input id="locationInput" type="text" value="Seattle, WA · 98101" aria-label="City or ZIP code" class="w-full rounded-full bg-light-surface border border-light-outline-variant pl-10 pr-4 py-2 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary" />
+        </div>
+        <div class="flex items-center gap-2 overflow-x-auto pb-1">
+          <button type="button" class="shrink-0 rounded-full bg-light-primary-container text-light-on-primary-container px-3 py-1 font-label text-label-sm" data-design-text-token="label-sm">All Nearby</button>
+          <button type="button" class="shrink-0 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant px-3 py-1 font-label text-label-sm" data-design-text-token="label-sm">24/7 Hospitals</button>
+          <button type="button" class="shrink-0 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant px-3 py-1 font-label text-label-sm" data-design-text-token="label-sm">Exotic Vets</button>
+        </div>
+      </section>
+
+      <!-- Symptom Triage Wizard -->
+      <section aria-labelledby="triage-heading" class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-4 flex flex-col gap-3 shadow-sm">
+        <div class="flex items-center justify-between gap-2">
+          <h2 id="triage-heading" class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Symptom Triage</h2>
+          <span class="rounded-full bg-light-error text-light-on-error px-2.5 py-0.5 font-label text-label-sm" data-design-text-token="label-sm">Immediate ER</span>
+        </div>
+        <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">Tap what you see for urgency guidance (AVMA / ASPCA triage):</p>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" class="text-left rounded-lg bg-light-error-container text-light-on-error-container p-3 font-label text-label-sm" data-design-text-token="label-sm">Breathing trouble</button>
+          <button type="button" class="text-left rounded-lg bg-light-surface-container-low hover:bg-light-surface-container text-light-on-surface p-3 font-label text-label-sm" data-design-text-token="label-sm">Ate toxic food</button>
+          <button type="button" class="text-left rounded-lg bg-light-surface-container-low hover:bg-light-surface-container text-light-on-surface p-3 font-label text-label-sm" data-design-text-token="label-sm">Repeated vomiting</button>
+          <button type="button" class="text-left rounded-lg bg-light-surface-container-low hover:bg-light-surface-container text-light-on-surface p-3 font-label text-label-sm" data-design-text-token="label-sm">Injury or bleeding</button>
+        </div>
+      </section>
+
+      <!-- Nearby Hospitals, Vets & Emergency Care -->
+      <section aria-labelledby="vet-finder-heading" class="flex flex-col gap-3">
+        <h2 id="vet-finder-heading" class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Nearby Hospitals &amp; Vets</h2>
+
+        <article class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-4 flex flex-col gap-2.5 shadow-sm">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="font-title text-title-md text-light-on-surface text-balance" data-design-text-token="title-md">Oakridge 24/7 Veterinary Hospital</h3>
+              <p class="font-body text-body-md text-light-on-surface-variant text-balance" data-design-text-token="body-md">ER, ICU &amp; Exotics · 7 min (2.4 mi)</p>
+            </div>
+            <span class="shrink-0 rounded-full bg-success text-on-success px-2.5 py-0.5 font-label text-label-sm" data-design-text-token="label-sm">Open 24h</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <a href="tel:5550192834" class="inline-flex items-center justify-center gap-1.5 rounded-full bg-light-error text-light-on-error px-3 py-2 font-label text-label-sm">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">call</span>
+              <span data-design-text-token="label-sm">Call Hospital</span>
+            </a>
+            <a href="https://maps.google.com/?q=veterinary+emergency+hospital" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-1.5 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface px-3 py-2 font-label text-label-sm">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">directions</span>
+              <span data-design-text-token="label-sm">Directions</span>
+            </a>
+          </div>
+        </article>
+
+        <article class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-4 flex flex-col gap-2.5 shadow-sm">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="font-title text-title-md text-light-on-surface text-balance" data-design-text-token="title-md">Avian &amp; Exotic Vet Center</h3>
+              <p class="font-body text-body-md text-light-on-surface-variant text-balance" data-design-text-token="body-md">Reptiles, birds &amp; custom pets · 4.1 mi</p>
+            </div>
+            <span class="shrink-0 rounded-full bg-light-surface-container text-light-on-surface-variant px-2.5 py-0.5 font-label text-label-sm" data-design-text-token="label-sm">On-call</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <a href="tel:5550148821" class="inline-flex items-center justify-center gap-1.5 rounded-full bg-light-primary-container text-light-on-primary-container px-3 py-2 font-label text-label-sm">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">call</span>
+              <span data-design-text-token="label-sm">Call Clinic</span>
+            </a>
+            <a href="https://maps.google.com/?q=exotic+veterinarian" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-1.5 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface px-3 py-2 font-label text-label-sm">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">directions</span>
+              <span data-design-text-token="label-sm">Directions</span>
+            </a>
+          </div>
+        </article>
+
+        <!-- Poison Control Hotline -->
+        <div class="rounded-xl bg-light-surface-container-low border border-light-outline-variant p-4 flex items-center justify-between gap-3">
+          <div>
+            <p class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">ASPCA Poison Control</p>
+            <p class="font-mono text-mono-md text-light-on-surface-variant tabular-nums" data-design-text-token="mono-md">(888) 426-4435 · 24/7</p>
+          </div>
+          <a href="tel:8884264435" class="shrink-0 rounded-full bg-light-error text-light-on-error px-3.5 py-2 font-label text-label-sm">Call</a>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const gpsBtn = document.getElementById('useGpsBtn');
+    const locInput = document.getElementById('locationInput');
+    gpsBtn.addEventListener('click', () => {
+      if (navigator.geolocation) {
+        locInput.value = 'Locating nearby hospitals...';
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            locInput.value = `GPS (${pos.coords.latitude.toFixed(2)}, ${pos.coords.longitude.toFixed(2)})`;
+          },
+          () => {
+            locInput.value = 'Seattle, WA · 98101';
+          }
+        );
+      }
+    });
+  </script>
+</body>
+</html>

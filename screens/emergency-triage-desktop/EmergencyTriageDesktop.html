@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Emergency Help &amp; Vet Finder (Desktop) — PetKind</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Alatsi&family=Instrument+Sans:wght@400;500;600;700&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body">
+  <div class="min-h-screen flex bg-light-surface">
+    <!-- Persistent Left Navigation Rail -->
+    <aside class="w-60 shrink-0 min-h-screen bg-light-surface-container-lowest border-r border-light-outline-variant p-5 flex flex-col justify-between">
+      <div class="flex flex-col gap-6">
+        <div class="flex items-center gap-3">
+          <img src="../../images/petkind_logo.jpg" alt="PetKind logo" class="w-10 h-10 rounded-md object-cover" />
+          <div>
+            <span class="font-headline text-headline-md text-light-on-surface block leading-tight" data-design-text-token="headline-md">PetKind</span>
+            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">All-Species Care</span>
+          </div>
+        </div>
+
+        <nav aria-label="Desktop navigation" class="flex flex-col gap-1.5">
+          <a href="../home-desktop/HomeDesktop.html" class="flex items-center gap-3 rounded-full hover:bg-light-surface-container-low text-light-on-surface-variant px-4 py-2.5 font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">home</span>
+            <span data-design-text-token="label-lg">Home</span>
+          </a>
+          <a href="../add-pet-desktop/AddPetCustomAnimalDesktop.html" class="flex items-center gap-3 rounded-full hover:bg-light-surface-container-low text-light-on-surface-variant px-4 py-2.5 font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">pets</span>
+            <span data-design-text-token="label-lg">Pets &amp; Custom</span>
+          </a>
+          <a href="../nutrition-care-desktop/NutritionAndCareDesktop.html" class="flex items-center gap-3 rounded-full hover:bg-light-surface-container-low text-light-on-surface-variant px-4 py-2.5 font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">restaurant</span>
+            <span data-design-text-token="label-lg">Nutrition &amp; Care</span>
+          </a>
+          <a href="../ask-sparky-desktop/AskSparkyDesktop.html" class="flex items-center gap-3 rounded-full hover:bg-light-surface-container-low text-light-on-surface-variant px-4 py-2.5 font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">chat_bubble_outline</span>
+            <span data-design-text-token="label-lg">Ask Sparky</span>
+          </a>
+          <a href="../emergency-triage-desktop/EmergencyTriageDesktop.html" class="flex items-center gap-3 rounded-full bg-light-error-container text-light-on-error-container px-4 py-2.5 font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">e911_emergency</span>
+            <span data-design-text-token="label-lg">Emergency Help</span>
+          </a>
+          <a href="../agent-ops-desktop/AgentOperationsDesktop.html" class="flex items-center gap-3 rounded-full hover:bg-light-surface-container-low text-light-on-surface-variant px-4 py-2.5 font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">tune</span>
+            <span data-design-text-token="label-lg">System &amp; Agents</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="rounded-xl bg-light-surface-container-low border border-light-outline-variant p-4 flex flex-col gap-1.5">
+        <span class="font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">PetKind Plus</span>
+        <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">
+          Dogs &amp; cats free forever. All extra functions &amp; unlimited pets $5 one-time.
+        </p>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="px-8 py-5 border-b border-light-outline-variant bg-light-surface-container-lowest flex items-center justify-between gap-4">
+        <div>
+          <h1 class="font-headline text-headline-lg text-light-error" data-design-text-token="headline-lg">Emergency Care &amp; Vet Finder</h1>
+          <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Symptom triage and location-aware 24/7 hospitals, urgent care, and exotic vets nearby</p>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <div class="relative flex items-center w-64">
+            <span class="material-symbols-outlined absolute left-3.5 text-light-on-surface-variant text-title-lg" aria-hidden="true">location_on</span>
+            <input type="text" value="Seattle, WA · 98101" aria-label="City or ZIP code" class="w-full rounded-full bg-light-surface border border-light-outline-variant pl-10 pr-4 py-2 font-body text-body-md text-light-on-surface" />
+          </div>
+          <button type="button" class="inline-flex items-center gap-1.5 rounded-full bg-light-primary-container hover:bg-light-primary text-light-on-primary-container px-4 py-2 font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">my_location</span>
+            <span data-design-text-token="label-lg">Use GPS</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="p-8 max-w-6xl w-full mx-auto grid grid-cols-12 gap-6 items-start">
+        <!-- Left 5 Columns: Symptom Triage & Poison Control -->
+        <div class="col-span-5 flex flex-col gap-5">
+          <section class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-5 flex flex-col gap-3 shadow-sm">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Symptom Triage Wizard</h2>
+              <span class="rounded-full bg-light-error text-light-on-error px-2.5 py-0.5 font-label text-label-sm" data-design-text-token="label-sm">Immediate ER</span>
+            </div>
+            <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">Select symptoms to check urgency (AVMA / ASPCA guidelines):</p>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button type="button" class="text-left rounded-lg bg-light-error-container text-light-on-error-container p-3 font-label text-label-sm" data-design-text-token="label-sm">Breathing trouble</button>
+              <button type="button" class="text-left rounded-lg bg-light-surface-container-low hover:bg-light-surface-container text-light-on-surface p-3 font-label text-label-sm" data-design-text-token="label-sm">Ate toxic food</button>
+              <button type="button" class="text-left rounded-lg bg-light-surface-container-low hover:bg-light-surface-container text-light-on-surface p-3 font-label text-label-sm" data-design-text-token="label-sm">Repeated vomiting</button>
+              <button type="button" class="text-left rounded-lg bg-light-surface-container-low hover:bg-light-surface-container text-light-on-surface p-3 font-label text-label-sm" data-design-text-token="label-sm">Injury or bleeding</button>
+            </div>
+          </section>
+
+          <section class="rounded-xl bg-light-surface-container-low border border-light-outline-variant p-5 flex items-center justify-between gap-3">
+            <div>
+              <h2 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">ASPCA Animal Poison Control</h2>
+              <p class="font-mono text-mono-md text-light-on-surface-variant tabular-nums" data-design-text-token="mono-md">(888) 426-4435 · Open 24/7</p>
+            </div>
+            <a href="tel:8884264435" class="shrink-0 rounded-full bg-light-error text-light-on-error px-4 py-2 font-label text-label-sm">Call Now</a>
+          </section>
+        </div>
+
+        <!-- Right 7 Columns: Nearby Hospitals, Vets & Emergency Care -->
+        <section class="col-span-7 flex flex-col gap-4">
+          <div class="flex items-center justify-between">
+            <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Nearby Hospitals &amp; Emergency Vets</h2>
+            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Sorted by distance</span>
+          </div>
+
+          <article class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-5 flex items-center justify-between gap-4 shadow-sm">
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center gap-2">
+                <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Oakridge 24/7 Veterinary Hospital</h3>
+                <span class="shrink-0 rounded-full bg-success text-on-success px-2.5 py-0.5 font-label text-label-sm" data-design-text-token="label-sm">Open 24h</span>
+              </div>
+              <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">ER, ICU, Toxicology · 7 min drive (2.4 mi) · Cached Offline</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <a href="tel:5550192834" class="rounded-full bg-light-error text-light-on-error px-4 py-2 font-label text-label-sm">Call</a>
+              <a href="https://maps.google.com/?q=veterinary+emergency+hospital" target="_blank" rel="noopener" class="rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface px-4 py-2 font-label text-label-sm">Directions</a>
+            </div>
+          </article>
+
+          <article class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-5 flex items-center justify-between gap-4 shadow-sm">
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center gap-2">
+                <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Willow Creek Urgent Care &amp; Clinic</h3>
+                <span class="rounded-full bg-light-surface-container text-light-on-surface-variant px-2.5 py-0.5 font-label text-label-sm" data-design-text-token="label-sm">Until 10 PM</span>
+              </div>
+              <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Walk-in Urgent Care · Dogs, cats &amp; rabbits · 3.8 mi away</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <a href="tel:5550174410" class="rounded-full bg-light-primary-container text-light-on-primary-container px-4 py-2 font-label text-label-sm">Call</a>
+              <a href="https://maps.google.com/?q=urgent+care+vet" target="_blank" rel="noopener" class="rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface px-4 py-2 font-label text-label-sm">Directions</a>
+            </div>
+          </article>
+
+          <article class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-5 flex items-center justify-between gap-4 shadow-sm">
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center gap-2">
+                <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Avian &amp; Exotic Veterinary Center</h3>
+                <span class="rounded-full bg-light-surface-container text-light-on-surface-variant px-2.5 py-0.5 font-label text-label-sm" data-design-text-token="label-sm">On-call 24h</span>
+              </div>
+              <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Reptiles, birds, amphibians &amp; custom pets · 4.1 mi away</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <a href="tel:5550148821" class="rounded-full bg-light-primary-container text-light-on-primary-container px-4 py-2 font-label text-label-sm">Call</a>
+              <a href="https://maps.google.com/?q=exotic+veterinarian" target="_blank" rel="noopener" class="rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface px-4 py-2 font-label text-label-sm">Directions</a>
+            </div>
+          </article>
+        </section>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

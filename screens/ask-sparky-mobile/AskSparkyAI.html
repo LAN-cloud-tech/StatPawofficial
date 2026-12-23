@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ask Sparky — PetKind</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Alatsi&family=Instrument+Sans:wght@400;500;600;700&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body">
+  <div class="min-h-screen max-w-md mx-auto bg-light-surface flex flex-col justify-between pb-24">
+    <!-- Contextual Header -->
+    <header class="px-4 py-3.5 border-b border-light-outline-variant bg-light-surface-container-lowest flex items-center justify-between gap-3 sticky top-0 z-10">
+      <div class="flex items-center gap-2.5">
+        <a href="../home-mobile/Home.html" aria-label="Back to Home" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-surface-container-low hover:bg-light-surface-container text-light-on-surface">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_back</span>
+        </a>
+        <div>
+          <h1 class="font-headline text-headline-md text-light-on-surface leading-tight" data-design-text-token="headline-md">Ask Sparky</h1>
+          <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Using your pet profiles &amp; care guides</span>
+        </div>
+      </div>
+      <span class="w-9" aria-hidden="true"></span>
+    </header>
+
+    <main class="px-4 pt-4 flex-1 flex flex-col gap-4">
+      <!-- Knowledge Sources & AI Safety Guardrails -->
+      <section aria-label="Synced knowledge sources" class="rounded-xl bg-light-surface-container-low border border-light-outline-variant p-3 flex flex-col gap-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Grounded in your pets + credited guides:</span>
+          <span class="font-label text-label-sm text-light-tertiary shrink-0" data-design-text-token="label-sm">RAG Guardrails On</span>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          <span class="rounded-full bg-light-surface-container-lowest border border-light-outline-variant px-2.5 py-0.5 font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">Barnaby (Dog · WSAVA RER)</span>
+          <span class="rounded-full bg-light-surface-container-lowest border border-light-outline-variant px-2.5 py-0.5 font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">Mochi (Cat)</span>
+          <span class="rounded-full bg-light-surface-container-lowest border border-light-outline-variant px-2.5 py-0.5 font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">Pip (Axolotl)</span>
+          <span class="rounded-full bg-light-surface-container-lowest border border-light-outline-variant px-2.5 py-0.5 font-label text-label-sm text-light-tertiary" data-design-text-token="label-sm">ASPCA 2025 · AAHA · ARAV</span>
+        </div>
+      </section>
+
+      <!-- Conversation Thread -->
+      <section aria-label="SparkyAI conversation" class="flex flex-col gap-3">
+        <!-- User Message -->
+        <div class="self-end max-w-[85%] rounded-xl rounded-br-sm bg-light-primary-container text-light-on-primary-container px-4 py-3">
+          <p class="font-body text-body-md" data-design-text-token="body-md">
+            Can Barnaby and Mochi both eat pumpkin tonight, and how is Pip's water temp looking?
+          </p>
+        </div>
+
+        <!-- SparkyAI Response -->
+        <div class="self-start max-w-[92%] rounded-xl rounded-bl-sm bg-light-surface-container-lowest border border-light-outline-variant p-4 flex flex-col gap-2.5 shadow-sm">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-light-tertiary text-title-md" aria-hidden="true">auto_awesome</span>
+            <span class="font-label text-label-sm text-light-tertiary" data-design-text-token="label-sm">Sparky · Cited: WSAVA, ASPCA 2025 &amp; ARAV</span>
+          </div>
+          <p class="font-body text-body-md text-light-on-surface text-pretty" data-design-text-token="body-md">
+            Yes—plain, unsweetened pumpkin is safe for both (keep treats &lt;10% of daily WSAVA calories):
+          </p>
+          <ul class="flex flex-col gap-1 font-body text-body-md text-light-on-surface-variant list-disc pl-5">
+            <li><strong class="text-light-on-surface">Barnaby (64 lbs · ~916 kcal RER):</strong> 2 tbsp mixed into evening kibble.</li>
+            <li><strong class="text-light-on-surface">Mochi (9.8 lbs · ~227 kcal RER):</strong> 1 tsp alongside her 85g wet pouch.</li>
+          </ul>
+          <p class="font-body text-body-md text-light-on-surface text-pretty" data-design-text-token="body-md">
+            For <strong class="text-light-on-surface">Pip (Axolotl)</strong>, your custom profile targets <span class="font-mono text-mono-md tabular-nums">60–64°F</span> coldwater (ARAV) with a 20% weekly water change due tomorrow.
+          </p>
+          <p class="font-label text-label-sm text-light-on-surface-variant pt-1 border-t border-light-outline-variant" data-design-text-token="label-sm">
+            Safety rule: Red-flag symptoms escalate straight to 24/7 ER &amp; ASPCA (888) 426-4435.
+          </p>
+        </div>
+      </section>
+
+      <!-- Quick Prompt Chips -->
+      <div class="flex flex-wrap gap-2 pt-1">
+        <button type="button" class="rounded-full bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant px-3 py-1.5 font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">Check toxic houseplants</button>
+        <button type="button" class="rounded-full bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant px-3 py-1.5 font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">Build weekly meal plan</button>
+      </div>
+    </main>
+
+    <!-- Fixed Bottom Prompt Bar -->
+    <div class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-light-surface-container-lowest border-t border-light-outline-variant p-3 flex items-center gap-2 z-20">
+      <input
+        type="text"
+        placeholder="Ask Sparky about any pet, diet, or symptom..."
+        class="flex-1 rounded-full bg-light-surface border border-light-outline-variant px-4 py-2.5 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary"
+      >
+      <button
+        type="button"
+        aria-label="Send message to SparkyAI"
+        class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-primary-container hover:bg-light-primary text-light-on-primary-container transition-colors duration-state-change ease-state-change"
+      >
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">send</span>
+      </button>
+    </div>
+  </div>
+</body>
+</html>

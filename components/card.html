@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Card — SparkyPet Design System</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Alatsi&family=Instrument+Sans:wght@400;500;600;700&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body p-8 max-w-5xl mx-auto">
+
+  <header class="mb-12">
+    <h1 class="font-headline text-headline-lg text-light-on-surface mb-2">Card</h1>
+    <p class="font-body text-body-md text-light-on-surface-variant">
+      Warm, rounded containers for pet profiles, quick-action tiles, and nutrition guides.
+    </p>
+  </header>
+
+  <section class="mb-12">
+    <h2 class="font-headline text-headline-md text-light-on-surface mb-2">elevated</h2>
+    <p class="font-body text-body-md text-light-on-surface-variant mb-6">
+      Clean white surface card for active pet profiles, care summaries, and nutrition articles.
+    </p>
+    <div class="flex flex-wrap items-center gap-4">
+      <!-- COMPONENT: card-elevated -->
+      <article
+        data-component-id="card-elevated"
+        data-component-type="card"
+        data-component-variant="elevated"
+        class="w-80 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-5 flex flex-col gap-3 shadow-sm"
+      >
+        <header class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Barnaby</h3>
+            <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Golden Retriever · 4 yrs</p>
+          </div>
+        </header>
+        <img src="../images/pet_dog_golden.jpg" alt="Golden retriever portrait" class="w-full h-40 object-cover rounded-md" />
+        <div>
+          <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Next meal at 6:00 PM · 1.5 cups kibble</p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="mb-12">
+    <h2 class="font-headline text-headline-md text-light-on-surface mb-2">action</h2>
+    <p class="font-body text-body-md text-light-on-surface-variant mb-6">
+      Card with explicit footer controls for pet tier upgrades or care checklist items.
+    </p>
+    <div class="flex flex-wrap items-center gap-4">
+      <!-- COMPONENT: card-action -->
+      <article
+        data-component-id="card-action"
+        data-component-type="card"
+        data-component-variant="action"
+        class="w-80 rounded-xl bg-light-surface-container-low border border-light-outline-variant p-5 flex flex-col gap-3"
+      >
+        <header>
+          <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Exotic &amp; Custom Care</h3>
+          <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Reptiles, birds, small mammals &amp; custom</p>
+        </header>
+        <div>
+          <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Unlock species-specific habitat, diet, and SparkyAI training for $5/mo.</p>
+        </div>
+        <footer class="pt-1 flex items-center gap-2">
+          <button type="button" class="rounded-full bg-light-primary-container text-light-on-primary-container px-4 py-2 font-label text-label-lg">
+            <span data-design-text-token="label-lg">Unlock $5/mo</span>
+          </button>
+        </footer>
+      </article>
+    </div>
+  </section>
+
+  <section class="mb-12">
+    <h2 class="font-headline text-headline-md text-light-on-surface mb-2">interactive</h2>
+    <p class="font-body text-body-md text-light-on-surface-variant mb-6">
+      Soft blush quick-action tile matching Emergency Help and Ask Sparky on the Home screen.
+    </p>
+    <div class="flex flex-wrap items-center gap-4">
+      <!-- COMPONENT: card-interactive -->
+      <a
+        href="#ask-sparky"
+        data-component-id="card-interactive"
+        data-component-type="card"
+        data-component-variant="interactive"
+        class="w-56 rounded-xl bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant p-4 flex items-start gap-3 transition-colors duration-state-change ease-state-change"
+      >
+        <span class="material-symbols-outlined text-light-primary text-title-lg mt-0.5" aria-hidden="true">chat_bubble_outline</span>
+        <div class="flex flex-col gap-0.5">
+          <h3 class="font-title text-title-md text-light-primary" data-design-text-token="title-md">Ask Sparky</h3>
+          <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Quick answers &amp; advice</p>
+        </div>
+      </a>
+
+      <!-- COMPONENT: card-interactive-2 -->
+      <div
+        role="button"
+        tabindex="0"
+        data-component-id="card-interactive-2"
+        data-component-type="card"
+        data-component-variant="interactive"
+        class="w-56 rounded-xl bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant p-4 flex items-start gap-3 cursor-pointer transition-colors duration-state-change ease-state-change"
+      >
+        <span class="material-symbols-outlined text-light-error text-title-lg mt-0.5" aria-hidden="true">e911_emergency</span>
+        <div class="flex flex-col gap-0.5">
+          <h3 class="font-title text-title-md text-light-error" data-design-text-token="title-md">Emergency Help</h3>
+          <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Triage wizard &amp; vet finder</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</body>
+</html>

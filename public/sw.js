@@ -1,4 +1,4 @@
-const CACHE_NAME = 'statpaw-v1'
+const CACHE_NAME = 'petkind-v1'
 const STATIC_ASSETS = [
   '/',
   '/manifest.json',
@@ -26,7 +26,7 @@ self.addEventListener('activate', (event) => {
 
 // Periodic background sync for overdue activity notifications
 self.addEventListener('periodicsync', (event) => {
-  if (event.tag === 'statpaw-check-overdue') {
+  if (event.tag === 'petkind-check-overdue') {
     event.waitUntil(checkOverdueAndNotify())
   }
 })
@@ -37,7 +37,7 @@ async function checkOverdueAndNotify() {
     if (allClients.length > 0) return // app is open, let it handle notifications
 
     const stored = await new Promise((resolve) => {
-      const req = indexedDB.open('statpaw-sw')
+      const req = indexedDB.open('petkind-sw')
       req.onsuccess = () => {
         const db = req.result
         if (!db.objectStoreNames.contains('overdue')) { resolve([]); return }
@@ -56,7 +56,7 @@ async function checkOverdueAndNotify() {
         self.registration.showNotification(`⏰ ${item.petName}`, {
           body: `${item.activity} is overdue!`,
           icon: '/icon-192.png',
-          tag: `statpaw-${item.key}`,
+          tag: `petkind-${item.key}`,
           vibrate: [200, 100, 200],
         })
       }

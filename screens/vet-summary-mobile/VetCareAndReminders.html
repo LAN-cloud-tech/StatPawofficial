@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vet Care Summary &amp; Reminders — PetKind</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Alatsi&family=Instrument+Sans:wght@400;500;600;700&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body">
+  <div class="min-h-screen max-w-md mx-auto bg-light-surface flex flex-col pb-10">
+    <!-- Contextual Header -->
+    <header class="px-4 py-4 border-b border-light-outline-variant bg-light-surface-container-lowest flex items-center justify-between gap-3 sticky top-0 z-10">
+      <a href="../home-mobile/Home.html" aria-label="Back to Home" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-surface-container-low hover:bg-light-surface-container text-light-on-surface">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_back</span>
+      </a>
+      <h1 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Vet Summary &amp; Meds</h1>
+      <span class="w-9" aria-hidden="true"></span>
+    </header>
+
+    <main class="px-4 pt-5 flex-1 flex flex-col gap-5">
+      <!-- Pet Selector Tabs -->
+      <div role="tablist" aria-label="Select pet" class="flex items-center gap-2 overflow-x-auto pb-1">
+        <button role="tab" aria-selected="true" class="shrink-0 rounded-full bg-light-primary-container text-light-on-primary-container px-4 py-1.5 font-label text-label-sm" data-design-text-token="label-sm">Barnaby (Dog)</button>
+        <button role="tab" aria-selected="false" class="shrink-0 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant px-4 py-1.5 font-label text-label-sm" data-design-text-token="label-sm">Mochi (Cat)</button>
+        <button role="tab" aria-selected="false" class="shrink-0 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant px-4 py-1.5 font-label text-label-sm" data-design-text-token="label-sm">Pip (Axolotl)</button>
+      </div>
+
+      <!-- One-Tap Vet Intake Care Summary -->
+      <section aria-labelledby="vet-summary-heading" class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-4 flex flex-col gap-3 shadow-sm">
+        <div class="flex items-center justify-between gap-2">
+          <h2 id="vet-summary-heading" class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Vet Intake Summary</h2>
+          <span class="font-mono text-mono-md text-light-on-surface-variant tabular-nums" data-design-text-token="mono-md">64 lbs · 4 yrs</span>
+        </div>
+
+        <div class="rounded-lg bg-light-surface-container-low p-3.5 flex flex-col gap-1.5 font-body text-body-md text-light-on-surface-variant">
+          <p><strong class="text-light-on-surface">Species &amp; Breed:</strong> Canine · Golden Retriever</p>
+          <p><strong class="text-light-on-surface">Daily Diet:</strong> 3.0 cups dry kibble (1,240 kcal/day · WSAVA)</p>
+          <p><strong class="text-light-on-surface">Allergies / Notes:</strong> Mild chicken sensitivity; fish-based kibble</p>
+        </div>
+
+        <button id="copyVetBtn" type="button" class="w-full inline-flex items-center justify-center gap-2 rounded-full bg-light-primary-container hover:bg-light-primary text-light-on-primary-container px-4 py-2.5 font-label text-label-lg transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">content_copy</span>
+          <span data-design-text-token="label-lg">Copy Summary for Vet</span>
+        </button>
+      </section>
+
+      <!-- Medication & Vaccination Reminders -->
+      <section aria-labelledby="med-reminders-heading" class="flex flex-col gap-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <h2 id="med-reminders-heading" class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Meds &amp; Vaccines</h2>
+          <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">AVMA Schedule</span>
+        </div>
+
+        <div class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant divide-y divide-light-outline-variant">
+          <label class="p-3.5 flex items-center justify-between gap-3 cursor-pointer">
+            <div class="flex items-center gap-3">
+              <input type="checkbox" class="w-5 h-5 rounded border-light-outline-variant text-light-primary focus:ring-light-primary" />
+              <div>
+                <p class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Heartworm &amp; Flea Chew</p>
+                <p class="font-body text-body-md text-light-on-surface-variant tabular-nums" data-design-text-token="body-md">Due Jan 1 · Monthly preventative</p>
+              </div>
+            </div>
+            <span class="shrink-0 rounded-full bg-warning text-on-warning px-2.5 py-0.5 font-label text-label-sm" data-design-text-token="label-sm">Upcoming</span>
+          </label>
+
+          <label class="p-3.5 flex items-center justify-between gap-3 cursor-pointer">
+            <div class="flex items-center gap-3">
+              <input type="checkbox" checked class="w-5 h-5 rounded border-light-outline-variant text-light-primary focus:ring-light-primary" />
+              <div>
+                <p class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Rabies &amp; DHPP Booster</p>
+                <p class="font-body text-body-md text-light-on-surface-variant tabular-nums" data-design-text-token="body-md">Current · Next due Oct 2027</p>
+              </div>
+            </div>
+            <span class="shrink-0 rounded-full bg-success text-on-success px-2.5 py-0.5 font-label text-label-sm" data-design-text-token="label-sm">Current</span>
+          </label>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const copyBtn = document.getElementById('copyVetBtn');
+    copyBtn.addEventListener('click', () => {
+      copyBtn.querySelector('span:last-child').textContent = 'Copied for Vet Check-In';
+    });
+  </script>
+</body>
+</html>

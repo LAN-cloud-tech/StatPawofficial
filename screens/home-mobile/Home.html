@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Home — PetKind</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Alatsi&family=Instrument+Sans:wght@400;500;600;700&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body">
+  <div class="min-h-screen max-w-md mx-auto bg-light-surface flex flex-col justify-between pb-20">
+    <!-- Top Header -->
+    <header class="px-4 pt-4 pb-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <img src="../../images/petkind_logo.jpg" alt="PetKind logo" class="w-9 h-9 rounded-md object-cover" />
+        <div>
+          <h1 class="font-headline text-headline-md text-light-on-surface leading-tight" data-design-text-token="headline-md">PetKind</h1>
+          <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Daily Pet Care</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button
+          id="toggleEmptyBtn"
+          type="button"
+          class="rounded-full bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant px-3 py-1.5 font-label text-label-sm text-light-on-surface-variant transition-colors duration-state-change ease-state-change"
+        >
+          <span data-design-text-token="label-sm">Empty View</span>
+        </button>
+        <button
+          data-component-id="button-icon"
+          data-component-type="button"
+          data-component-variant="icon"
+          type="button"
+          aria-label="Notifications"
+          class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-surface-container-low hover:bg-light-surface-container text-light-on-surface border border-light-outline-variant transition-colors duration-state-change ease-state-change"
+        >
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">notifications</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="px-4 flex-1 flex flex-col gap-5">
+      <!-- Top Quick-Action Cards (Everything 1 Tap Away) -->
+      <section aria-label="Quick actions" class="grid grid-cols-2 gap-3 items-stretch">
+        <a
+          href="../emergency-triage-mobile/EmergencyTriage.html"
+          data-component-id="card-interactive-2"
+          data-component-type="card"
+          data-component-variant="interactive"
+          class="h-full rounded-xl bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant p-3.5 flex items-start gap-2.5 transition-colors duration-state-change ease-state-change"
+        >
+          <span class="material-symbols-outlined text-light-error text-title-lg mt-0.5 shrink-0" aria-hidden="true">e911_emergency</span>
+          <div class="flex flex-col gap-0.5 min-w-0">
+            <h2 class="font-title text-title-md text-light-error leading-snug" data-design-text-token="title-md">Emergency Help</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant leading-snug" data-design-text-token="body-md">Triage &amp; nearby 24/7 vets</p>
+          </div>
+        </a>
+
+        <a
+          href="../ask-sparky-mobile/AskSparkyAI.html"
+          data-component-id="card-interactive"
+          data-component-type="card"
+          data-component-variant="interactive"
+          class="h-full rounded-xl bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant p-3.5 flex items-start gap-2.5 transition-colors duration-state-change ease-state-change"
+        >
+          <span class="material-symbols-outlined text-light-primary text-title-lg mt-0.5 shrink-0" aria-hidden="true">chat_bubble_outline</span>
+          <div class="flex flex-col gap-0.5 min-w-0">
+            <h2 class="font-title text-title-md text-light-primary leading-snug" data-design-text-token="title-md">Ask Sparky</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant leading-snug" data-design-text-token="body-md">Quick answers &amp; advice</p>
+          </div>
+        </a>
+
+        <a
+          href="../vet-summary-mobile/VetCareAndReminders.html"
+          class="h-full rounded-xl bg-light-surface-container-lowest hover:bg-light-surface-container-low border border-light-outline-variant p-3.5 flex items-start gap-2.5 transition-colors duration-state-change ease-state-change"
+        >
+          <span class="material-symbols-outlined text-light-tertiary text-title-lg mt-0.5 shrink-0" aria-hidden="true">medical_information</span>
+          <div class="flex flex-col gap-0.5 min-w-0">
+            <h2 class="font-title text-title-md text-light-on-surface leading-snug" data-design-text-token="title-md">Vet &amp; Meds</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant leading-snug" data-design-text-token="body-md">Intake packet &amp; vaccines</p>
+          </div>
+        </a>
+
+        <a
+          href="../nutrition-care-mobile/NutritionAndCare.html"
+          class="h-full rounded-xl bg-light-surface-container-lowest hover:bg-light-surface-container-low border border-light-outline-variant p-3.5 flex items-start gap-2.5 transition-colors duration-state-change ease-state-change"
+        >
+          <span class="material-symbols-outlined text-light-secondary text-title-lg mt-0.5 shrink-0" aria-hidden="true">restaurant</span>
+          <div class="flex flex-col gap-0.5 min-w-0">
+            <h2 class="font-title text-title-md text-light-on-surface leading-snug" data-design-text-token="title-md">Food Safety</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant leading-snug" data-design-text-token="body-md">AAFCO &amp; ASPCA guides</p>
+          </div>
+        </a>
+      </section>
+
+      <!-- Active Pets View (Default) -->
+      <div id="activePetsView" class="flex flex-col gap-5">
+        <!-- My Pets Row -->
+        <section aria-labelledby="my-pets-heading" class="flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 id="my-pets-heading" class="font-headline text-headline-lg-mobile text-light-on-surface" data-design-text-token="headline-lg-mobile">Your Pets</h2>
+            <a
+              href="../add-pet-mobile/AddPetCustomAnimal.html"
+              data-component-id="button-secondary"
+              data-component-type="button"
+              data-component-variant="secondary"
+              class="inline-flex items-center gap-1 rounded-full bg-light-primary-container hover:bg-light-primary text-light-on-primary-container px-3.5 py-1.5 font-label text-label-sm transition-colors duration-state-change ease-state-change"
+            >
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+              <span data-design-text-token="label-sm">Add Pet</span>
+            </a>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 items-stretch">
+            <!-- Free Dog Card -->
+            <article
+              data-component-id="card-elevated"
+              data-component-type="card"
+              data-component-variant="elevated"
+              class="h-full rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-3 flex flex-col gap-2.5 shadow-sm"
+            >
+              <div class="relative">
+                <img src="../../images/pet_dog_golden.jpg" alt="Barnaby the Golden Retriever" class="w-full h-28 object-cover rounded-md" />
+                <span class="absolute top-2 left-2 rounded-full bg-success text-on-success px-2 py-0.5 font-label text-label-sm" data-design-text-token="label-sm">Free</span>
+              </div>
+              <div class="flex flex-col gap-0.5">
+                <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Barnaby</h3>
+                <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Golden Retriever · 4y</p>
+              </div>
+              <div class="mt-auto pt-1 flex items-center gap-1.5 text-light-primary">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">restaurant</span>
+                <span class="font-label text-label-sm tabular-nums" data-design-text-token="label-sm">Meal at 6:00 PM</span>
+              </div>
+            </article>
+
+            <!-- Free Cat Card -->
+            <article
+              data-component-id="card-elevated"
+              data-component-type="card"
+              data-component-variant="elevated"
+              class="h-full rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-3 flex flex-col gap-2.5 shadow-sm"
+            >
+              <div class="relative">
+                <img src="../../images/pet_cat_tabby.jpg" alt="Mochi the Orange Tabby Cat" class="w-full h-28 object-cover rounded-md" />
+                <span class="absolute top-2 left-2 rounded-full bg-success text-on-success px-2 py-0.5 font-label text-label-sm" data-design-text-token="label-sm">Free</span>
+              </div>
+              <div class="flex flex-col gap-0.5">
+                <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Mochi</h3>
+                <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Orange Tabby · 2y</p>
+              </div>
+              <div class="mt-auto pt-1 flex items-center gap-1.5 text-light-tertiary">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">water_drop</span>
+                <span class="font-label text-label-sm tabular-nums" data-design-text-token="label-sm">210 ml/day goal</span>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- Today's Care Checklist -->
+        <section aria-labelledby="today-care-heading" class="flex flex-col gap-2.5">
+          <h2 id="today-care-heading" class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Today's Care</h2>
+          <div class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant divide-y divide-light-outline-variant">
+            <label class="p-3.5 flex items-center justify-between gap-3 cursor-pointer">
+              <div class="flex items-center gap-3">
+                <input type="checkbox" checked class="w-5 h-5 rounded border-light-outline-variant text-light-primary focus:ring-light-primary" />
+                <div>
+                  <p class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Barnaby · Morning kibble &amp; joint chew</p>
+                  <p class="font-body text-body-md text-light-on-surface-variant tabular-nums" data-design-text-token="body-md">1.5 cups · Completed 8:15 AM</p>
+                </div>
+              </div>
+              <span class="rounded-full bg-success text-on-success px-2.5 py-0.5 font-label text-label-sm" data-design-text-token="label-sm">Done</span>
+            </label>
+
+            <label class="p-3.5 flex items-center justify-between gap-3 cursor-pointer">
+              <div class="flex items-center gap-3">
+                <input type="checkbox" class="w-5 h-5 rounded border-light-outline-variant text-light-primary focus:ring-light-primary" />
+                <div>
+                  <p class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Mochi · Wet food + hydration check</p>
+                  <p class="font-body text-body-md text-light-on-surface-variant tabular-nums" data-design-text-token="body-md">85g pouch · Due 5:30 PM</p>
+                </div>
+              </div>
+              <span class="rounded-full bg-light-surface-container text-light-on-surface-variant px-2.5 py-0.5 font-label text-label-sm" data-design-text-token="label-sm">Upcoming</span>
+            </label>
+          </div>
+        </section>
+
+        <!-- Exotic & Custom Animal $5 one-time Banner -->
+        <article
+          data-component-id="card-action"
+          data-component-type="card"
+          data-component-variant="action"
+          class="rounded-xl bg-light-surface-container-low border border-light-outline-variant p-4 flex flex-col gap-3"
+        >
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex flex-col gap-1">
+              <span class="inline-flex w-fit items-center rounded-full bg-premium text-on-premium px-2.5 py-0.5 font-label text-label-sm" data-design-text-token="label-sm">$5 one-time Exotic &amp; Custom</span>
+              <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Care for any legally owned animal</h3>
+              <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">Dogs &amp; cats are always free. Unlock reptiles, birds, rabbits, or build a custom animal profile fed straight into SparkyAI.</p>
+            </div>
+          </div>
+          <footer>
+            <a
+              href="../add-pet-mobile/AddPetCustomAnimal.html"
+              class="inline-flex items-center gap-1.5 rounded-full bg-light-primary-container hover:bg-light-primary text-light-on-primary-container px-4 py-2 font-label text-label-lg transition-colors duration-state-change ease-state-change"
+            >
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">add_circle</span>
+              <span data-design-text-token="label-lg">Add Exotic or Custom Pet</span>
+            </a>
+          </footer>
+        </article>
+      </div>
+
+      <!-- Empty State View (Matches Base44 screenshot) -->
+      <section id="emptyPetsView" hidden class="flex-1 flex flex-col items-center justify-center text-center px-4 py-10 gap-4">
+        <img src="../../images/pet_bed_empty.jpg" alt="Cozy empty pet bed illustration" class="w-28 h-28 object-contain rounded-xl" />
+        <div class="flex flex-col gap-1.5 max-w-xs">
+          <h2 class="font-headline text-headline-lg-mobile text-light-on-surface" data-design-text-token="headline-lg-mobile">No pets yet!</h2>
+          <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">
+            Add your first furry (or scaly) friend to start tracking their care and health.
+          </p>
+        </div>
+        <a
+          href="../add-pet-mobile/AddPetCustomAnimal.html"
+          data-component-id="button-with-icon"
+          data-component-type="button"
+          data-component-variant="with-icon"
+          class="mt-1 inline-flex items-center justify-center gap-2 rounded-full bg-light-primary-container hover:bg-light-primary text-light-on-primary-container px-7 py-3.5 font-label text-label-lg shadow-sm transition-colors duration-state-change ease-state-change"
+        >
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">add</span>
+          <span data-design-text-token="label-lg">Add Your First Pet</span>
+        </a>
+        <p class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">
+          Free for dogs &amp; cats · $5 one-time for all extra functions &amp; unlimited pets
+        </p>
+      </section>
+    </main>
+
+    <!-- Persistent 4-Tab Bottom Navigation (Faithful to Base44 screenshot) -->
+    <nav aria-label="Primary navigation" class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-light-surface-container-lowest border-t border-light-outline-variant px-2 py-1.5 grid grid-cols-4 z-20">
+      <a href="../home-mobile/Home.html" class="flex flex-col items-center justify-center gap-0.5 py-1 text-light-primary">
+        <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">home</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Home</span>
+        <span class="w-6 h-0.5 rounded-full bg-light-primary"></span>
+      </a>
+      <a href="../add-pet-mobile/AddPetCustomAnimal.html" class="flex flex-col items-center justify-center gap-0.5 py-1 text-light-on-surface-variant hover:text-light-on-surface">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">pets</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Pets</span>
+      </a>
+      <a href="../nutrition-care-mobile/NutritionAndCare.html" class="flex flex-col items-center justify-center gap-0.5 py-1 text-light-on-surface-variant hover:text-light-on-surface">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">restaurant</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Nutrition</span>
+      </a>
+      <a href="../ask-sparky-mobile/AskSparkyAI.html" class="flex flex-col items-center justify-center gap-0.5 py-1 text-light-on-surface-variant hover:text-light-on-surface">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">menu</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">More</span>
+      </a>
+    </nav>
+  </div>
+
+  <script>
+    const toggleBtn = document.getElementById('toggleEmptyBtn');
+    const activeView = document.getElementById('activePetsView');
+    const emptyView = document.getElementById('emptyPetsView');
+    let showingEmpty = false;
+    toggleBtn.addEventListener('click', () => {
+      showingEmpty = !showingEmpty;
+      activeView.hidden = showingEmpty;
+      emptyView.hidden = !showingEmpty;
+      toggleBtn.querySelector('span').textContent = showingEmpty ? 'Active View' : 'Empty View';
+    });
+  </script>
+</body>
+</html>

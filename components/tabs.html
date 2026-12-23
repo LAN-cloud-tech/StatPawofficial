@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tabs — SparkyPet Design System</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Alatsi&family=Instrument+Sans:wght@400;500;600;700&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body p-8 max-w-5xl mx-auto">
+
+  <header class="mb-12">
+    <h1 class="font-headline text-headline-lg text-light-on-surface mb-2">Tabs</h1>
+    <p class="font-body text-body-md text-light-on-surface-variant">
+      Segmented pills for switching between species, nutrition categories, and pet tiers.
+    </p>
+  </header>
+
+  <section class="mb-12">
+    <h2 class="font-headline text-headline-md text-light-on-surface mb-2">horizontal</h2>
+    <p class="font-body text-body-md text-light-on-surface-variant mb-6">
+      Used in Nutrition &amp; Care and Add Pet to filter by species or category.
+    </p>
+    <div class="flex flex-wrap items-center gap-4">
+      <!-- COMPONENT: tabs-horizontal -->
+      <div
+        data-component-id="tabs-horizontal"
+        data-component-type="tabs"
+        data-component-variant="horizontal"
+        class="w-full max-w-lg"
+      >
+        <div role="tablist" aria-label="Species nutrition tabs" class="inline-flex items-center gap-1 rounded-full bg-light-surface-container-low p-1 border border-light-outline-variant">
+          <button
+            role="tab"
+            id="tab-overview"
+            aria-selected="true"
+            aria-controls="panel-overview"
+            tabindex="0"
+            class="rounded-full bg-light-primary-container text-light-on-primary-container px-4 py-1.5 font-label text-label-lg transition-colors duration-state-change ease-state-change"
+          >
+            <span data-design-text-token="label-lg">Dogs</span>
+          </button>
+          <button
+            role="tab"
+            id="tab-activity"
+            aria-selected="false"
+            aria-controls="panel-activity"
+            tabindex="-1"
+            class="rounded-full text-light-on-surface-variant hover:bg-light-surface-container px-4 py-1.5 font-label text-label-lg transition-colors duration-state-change ease-state-change"
+          >
+            <span data-design-text-token="label-lg">Cats</span>
+          </button>
+        </div>
+
+        <div
+          role="tabpanel"
+          id="panel-overview"
+          aria-labelledby="tab-overview"
+          tabindex="0"
+          class="mt-4 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-4 font-body text-body-md text-light-on-surface"
+        >
+          Daily caloric targets, safe fruits, and hydration guidelines for dogs.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="mb-12">
+    <h2 class="font-headline text-headline-md text-light-on-surface mb-2">with-icon</h2>
+    <p class="font-body text-body-md text-light-on-surface-variant mb-6">
+      Icon-paired tabs for switching between Feeding, Safe/Toxic Foods, and Habitat Care.
+    </p>
+    <div class="flex flex-wrap items-center gap-4">
+      <!-- COMPONENT: tabs-with-icon -->
+      <div
+        data-component-id="tabs-with-icon"
+        data-component-type="tabs"
+        data-component-variant="with-icon"
+        class="w-full max-w-lg"
+      >
+        <div role="tablist" aria-label="Care guide views" class="inline-flex items-center gap-1 rounded-full bg-light-surface-container-low p-1 border border-light-outline-variant">
+          <button
+            role="tab"
+            id="tab-charts"
+            aria-selected="true"
+            aria-controls="panel-charts"
+            tabindex="0"
+            class="inline-flex items-center gap-1.5 rounded-full bg-light-primary-container text-light-on-primary-container px-4 py-1.5 font-label text-label-lg transition-colors duration-state-change ease-state-change"
+          >
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">restaurant</span>
+            <span data-design-text-token="label-lg">Nutrition</span>
+          </button>
+          <button
+            role="tab"
+            id="tab-table"
+            aria-selected="false"
+            aria-controls="panel-table"
+            tabindex="-1"
+            class="inline-flex items-center gap-1.5 rounded-full text-light-on-surface-variant hover:bg-light-surface-container px-4 py-1.5 font-label text-label-lg transition-colors duration-state-change ease-state-change"
+          >
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">health_and_safety</span>
+            <span data-design-text-token="label-lg">Care</span>
+          </button>
+        </div>
+
+        <div
+          role="tabpanel"
+          id="panel-charts"
+          aria-labelledby="tab-charts"
+          tabindex="0"
+          class="mt-4 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-4 font-body text-body-md text-light-on-surface"
+        >
+          Macronutrient ratios and portion sizes researched by veterinary nutritionists.
+        </div>
+      </div>
+    </div>
+  </section>
+
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Input Field — SparkyPet Design System</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Alatsi&family=Instrument+Sans:wght@400;500;600;700&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body p-8 max-w-5xl mx-auto">
+
+  <header class="mb-12">
+    <h1 class="font-headline text-headline-lg text-light-on-surface mb-2">Input Field</h1>
+    <p class="font-body text-body-md text-light-on-surface-variant">
+      Form controls for custom animal profiles, nutrition search, and SparkyAI prompts.
+    </p>
+  </header>
+
+  <section class="mb-12">
+    <h2 class="font-headline text-headline-md text-light-on-surface mb-2">text</h2>
+    <p class="font-body text-body-md text-light-on-surface-variant mb-6">
+      Standard labeled input for pet name, species, weight, and custom care notes.
+    </p>
+    <div class="flex flex-wrap items-center gap-4">
+      <!-- COMPONENT: input-field-text -->
+      <label
+        data-component-id="input-field-text"
+        data-component-type="input-field"
+        data-component-variant="text"
+        class="flex flex-col gap-1.5 w-80"
+      >
+        <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Species or custom animal name</span>
+        <input
+          type="text"
+          placeholder="e.g. Axolotl, Sugar Glider, Macaw"
+          aria-describedby="input-field-text-1-hint"
+          class="w-full rounded-md bg-light-surface-container-lowest border border-light-outline-variant px-4 py-2.5 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary"
+        >
+        <span id="input-field-text-1-hint" class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">SparkyAI uses this to tailor nutrition &amp; habitat guidance</span>
+      </label>
+    </div>
+  </section>
+
+  <section class="mb-12">
+    <h2 class="font-headline text-headline-md text-light-on-surface mb-2">with-icon</h2>
+    <p class="font-body text-body-md text-light-on-surface-variant mb-6">
+      Search or prompt input with a leading icon for nutrition lookup and SparkyAI chat.
+    </p>
+    <div class="flex flex-wrap items-center gap-4">
+      <!-- COMPONENT: input-field-icon -->
+      <label
+        data-component-id="input-field-icon"
+        data-component-type="input-field"
+        data-component-variant="with-icon"
+        class="flex flex-col gap-1.5 w-80"
+      >
+        <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Search foods or nutrients</span>
+        <div class="relative flex items-center">
+          <span class="material-symbols-outlined absolute left-3.5 text-light-on-surface-variant text-title-lg" aria-hidden="true">search</span>
+          <input
+            type="search"
+            placeholder="Check if blueberries are safe..."
+            class="w-full rounded-full bg-light-surface-container-lowest border border-light-outline-variant pl-10 pr-4 py-2.5 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary"
+          >
+        </div>
+      </label>
+    </div>
+  </section>
+
+</body>
+</html>

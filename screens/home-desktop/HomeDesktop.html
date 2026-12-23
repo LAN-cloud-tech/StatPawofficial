@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Home (Desktop) — PetKind</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Alatsi&family=Instrument+Sans:wght@400;500;600;700&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body">
+  <div class="min-h-screen flex bg-light-surface">
+    <!-- Persistent Left Navigation Rail -->
+    <aside class="w-60 shrink-0 min-h-screen bg-light-surface-container-lowest border-r border-light-outline-variant p-5 flex flex-col justify-between">
+      <div class="flex flex-col gap-6">
+        <div class="flex items-center gap-3">
+          <img src="../../images/petkind_logo.jpg" alt="PetKind logo" class="w-10 h-10 rounded-md object-cover" />
+          <div>
+            <span class="font-headline text-headline-md text-light-on-surface block leading-tight" data-design-text-token="headline-md">PetKind</span>
+            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">All-Species Care</span>
+          </div>
+        </div>
+
+        <nav aria-label="Desktop navigation" class="flex flex-col gap-1.5">
+          <a href="../home-desktop/HomeDesktop.html" class="flex items-center gap-3 rounded-full bg-light-surface-container text-light-primary px-4 py-2.5 font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">home</span>
+            <span data-design-text-token="label-lg">Home</span>
+          </a>
+          <a href="../add-pet-desktop/AddPetCustomAnimalDesktop.html" class="flex items-center gap-3 rounded-full hover:bg-light-surface-container-low text-light-on-surface-variant px-4 py-2.5 font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">pets</span>
+            <span data-design-text-token="label-lg">Pets &amp; Custom</span>
+          </a>
+          <a href="../nutrition-care-desktop/NutritionAndCareDesktop.html" class="flex items-center gap-3 rounded-full hover:bg-light-surface-container-low text-light-on-surface-variant px-4 py-2.5 font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">restaurant</span>
+            <span data-design-text-token="label-lg">Nutrition &amp; Care</span>
+          </a>
+          <a href="../ask-sparky-desktop/AskSparkyDesktop.html" class="flex items-center gap-3 rounded-full hover:bg-light-surface-container-low text-light-on-surface-variant px-4 py-2.5 font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">chat_bubble_outline</span>
+            <span data-design-text-token="label-lg">Ask Sparky</span>
+          </a>
+          <a href="../vet-summary-desktop/VetCareAndRemindersDesktop.html" class="flex items-center gap-3 rounded-full hover:bg-light-surface-container-low text-light-on-surface-variant px-4 py-2.5 font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">medical_information</span>
+            <span data-design-text-token="label-lg">Vet Summary &amp; Meds</span>
+          </a>
+          <a href="../emergency-triage-desktop/EmergencyTriageDesktop.html" class="flex items-center gap-3 rounded-full hover:bg-light-error-container text-light-error px-4 py-2.5 font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">e911_emergency</span>
+            <span data-design-text-token="label-lg">Emergency Help</span>
+          </a>
+          <a href="../agent-ops-desktop/AgentOperationsDesktop.html" class="flex items-center gap-3 rounded-full hover:bg-light-surface-container-low text-light-on-surface-variant px-4 py-2.5 font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">tune</span>
+            <span data-design-text-token="label-lg">System &amp; Agents</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Quiet Plan Summary -->
+      <div class="rounded-xl bg-light-surface-container-low border border-light-outline-variant p-4 flex flex-col gap-1.5">
+        <span class="font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">PetKind Plus</span>
+        <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">
+          Dogs &amp; cats free forever. Exotic &amp; custom animals $5 one-time.
+        </p>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Bar -->
+      <header class="px-8 py-5 border-b border-light-outline-variant bg-light-surface-container-lowest flex items-center justify-between gap-4">
+        <div>
+          <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Care Overview</h1>
+          <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Dogs &amp; cats free forever · Any exotic or custom animal for $5 one-time</p>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <a
+            href="../add-pet-desktop/AddPetCustomAnimalDesktop.html"
+            data-component-id="button-with-icon"
+            data-component-type="button"
+            data-component-variant="with-icon"
+            class="inline-flex items-center gap-2 rounded-full bg-light-primary-container hover:bg-light-primary text-light-on-primary-container px-5 py-2.5 font-label text-label-lg transition-colors duration-state-change ease-state-change"
+          >
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">add</span>
+            <span data-design-text-token="label-lg">Add Pet or Custom Animal</span>
+          </a>
+        </div>
+      </header>
+
+      <!-- Dashboard Grid -->
+      <main class="p-8 max-w-6xl w-full mx-auto grid grid-cols-12 gap-6 items-start">
+        <!-- Left 8 Columns: Quick Actions, Pet Roster, Today's Care -->
+        <div class="col-span-8 flex flex-col gap-6">
+          <!-- Top Quick-Action Cards -->
+          <section aria-label="Quick actions" class="grid grid-cols-2 gap-4 items-stretch">
+            <a
+              href="../emergency-triage-desktop/EmergencyTriageDesktop.html"
+              data-component-id="card-interactive-2"
+              data-component-type="card"
+              data-component-variant="interactive"
+              class="h-full rounded-xl bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant p-5 flex items-start gap-3.5 transition-colors duration-state-change ease-state-change"
+            >
+              <span class="material-symbols-outlined text-light-error text-headline-md mt-0.5" aria-hidden="true">e911_emergency</span>
+              <div class="flex flex-col gap-1">
+                <h2 class="font-title text-title-lg text-light-error" data-design-text-token="title-lg">Emergency Help</h2>
+                <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Triage wizard &amp; nearest 24/7 exotic &amp; small-animal vets</p>
+              </div>
+            </a>
+
+            <a
+              href="../ask-sparky-desktop/AskSparkyDesktop.html"
+              data-component-id="card-interactive"
+              data-component-type="card"
+              data-component-variant="interactive"
+              class="h-full rounded-xl bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant p-5 flex items-start gap-3.5 transition-colors duration-state-change ease-state-change"
+            >
+              <span class="material-symbols-outlined text-light-primary text-headline-md mt-0.5" aria-hidden="true">chat_bubble_outline</span>
+              <div class="flex flex-col gap-1">
+                <h2 class="font-title text-title-lg text-light-primary" data-design-text-token="title-lg">Ask Sparky</h2>
+                <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Instant answers fed by all your pet profiles &amp; nutrition guides</p>
+              </div>
+            </a>
+          </section>
+
+          <!-- Pet Roster -->
+          <section aria-labelledby="desktop-pets-heading" class="flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <h2 id="desktop-pets-heading" class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Active Pets</h2>
+              <span class="font-label text-label-sm text-light-on-surface-variant tabular-nums" data-design-text-token="label-sm">2 Free · 1 Premium ($5 one-time)</span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-4 items-stretch">
+              <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-4 flex flex-col gap-3 shadow-sm">
+                <div class="relative">
+                  <img src="../../images/pet_dog_golden.jpg" alt="Barnaby the Golden Retriever" class="w-full h-36 object-cover rounded-md" />
+                  <span class="absolute top-2 left-2 rounded-full bg-success text-on-success px-2.5 py-0.5 font-label text-label-sm" data-design-text-token="label-sm">Free · Dog</span>
+                </div>
+                <div>
+                  <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Barnaby</h3>
+                  <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Golden Retriever · 64 lbs</p>
+                </div>
+                <p class="mt-auto font-label text-label-sm text-light-primary tabular-nums text-balance" data-design-text-token="label-sm">Meal: 6:00 PM (1.5 cups)</p>
+              </article>
+
+              <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-4 flex flex-col gap-3 shadow-sm">
+                <div class="relative">
+                  <img src="../../images/pet_cat_tabby.jpg" alt="Mochi the Orange Tabby Cat" class="w-full h-36 object-cover rounded-md" />
+                  <span class="absolute top-2 left-2 rounded-full bg-success text-on-success px-2.5 py-0.5 font-label text-label-sm" data-design-text-token="label-sm">Free · Cat</span>
+                </div>
+                <div>
+                  <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Mochi</h3>
+                  <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Orange Tabby · 9.8 lbs</p>
+                </div>
+                <p class="mt-auto font-label text-label-sm text-light-tertiary tabular-nums text-balance" data-design-text-token="label-sm">Hydration: 210 ml/day</p>
+              </article>
+
+              <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-4 flex flex-col gap-3 shadow-sm">
+                <div class="relative">
+                  <img src="../../images/pet_bearded_dragon.jpg" alt="Saffron the Bearded Dragon" class="w-full h-36 object-cover rounded-md" />
+                  <span class="absolute top-2 left-2 rounded-full bg-premium text-on-premium px-2.5 py-0.5 font-label text-label-sm" data-design-text-token="label-sm">$5 one-time Exotic</span>
+                </div>
+                <div>
+                  <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Saffron</h3>
+                  <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Bearded Dragon · 18 mo</p>
+                </div>
+                <p class="mt-auto font-mono text-mono-md text-light-on-surface-variant tabular-nums text-balance" data-design-text-token="mono-md">98°F basking · UVB ON</p>
+              </article>
+            </div>
+          </section>
+
+          <!-- Today's Schedule Table -->
+          <section aria-labelledby="desktop-schedule-heading" class="flex flex-col gap-3">
+            <h2 id="desktop-schedule-heading" class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Daily Nutrition &amp; Care Log</h2>
+            <div class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant divide-y divide-light-outline-variant">
+              <div class="px-5 py-3.5 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                  <span class="material-symbols-outlined text-success" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">check_circle</span>
+                  <div>
+                    <p class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Saffron · Collard greens + calcium-dusted dubia roaches</p>
+                    <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Logged 9:30 AM · 80% greens / 20% protein ratio</p>
+                  </div>
+                </div>
+                <span class="rounded-full bg-success text-on-success px-3 py-1 font-label text-label-sm" data-design-text-token="label-sm">Completed</span>
+              </div>
+
+              <div class="px-5 py-3.5 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                  <span class="material-symbols-outlined text-light-primary" aria-hidden="true">schedule</span>
+                  <div>
+                    <p class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Barnaby · Evening kibble + omega-3 fish oil</p>
+                    <p class="font-body text-body-md text-light-on-surface-variant tabular-nums" data-design-text-token="body-md">1.5 cups · Scheduled 6:00 PM</p>
+                  </div>
+                </div>
+                <span class="rounded-full bg-light-surface-container text-light-on-surface-variant px-3 py-1 font-label text-label-sm" data-design-text-token="label-sm">Due 6:00 PM</span>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Right 4 Columns: Docked Ask Sparky Panel -->
+        <aside class="col-span-4 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-5 flex flex-col gap-4 shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-light-primary text-title-lg" aria-hidden="true">chat_bubble_outline</span>
+              <h2 class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Ask Sparky</h2>
+            </div>
+            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Care Companion</span>
+          </div>
+
+          <div class="rounded-lg bg-light-surface-container-low p-3.5 flex flex-col gap-2">
+            <p class="font-label text-label-sm text-light-tertiary" data-design-text-token="label-sm">Today's Note</p>
+            <p class="font-body text-body-md text-light-on-surface text-pretty" data-design-text-token="body-md">
+              Saffron's basking temp is steady at 98°F, and Barnaby is on track for his 1,240 kcal daily target. Blueberries are safe as a shared treat for both Barnaby and Saffron today.
+            </p>
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Quick questions</span>
+            <div class="flex flex-wrap gap-2">
+              <a href="../ask-sparky-desktop/AskSparkyDesktop.html" class="rounded-full bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant px-3 py-1.5 font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">Check safe foods</a>
+              <a href="../ask-sparky-desktop/AskSparkyDesktop.html" class="rounded-full bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant px-3 py-1.5 font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">Adjust Saffron's UVB</a>
+            </div>
+          </div>
+
+          <a
+            href="../ask-sparky-desktop/AskSparkyDesktop.html"
+            class="mt-1 w-full inline-flex items-center justify-center gap-2 rounded-full bg-light-primary-container hover:bg-light-primary text-light-on-primary-container px-4 py-2.5 font-label text-label-lg transition-colors duration-state-change ease-state-change"
+          >
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">chat</span>
+            <span data-design-text-token="label-lg">Message Sparky</span>
+          </a>
+        </aside>
+      </main>
+    </div>
+  </div>
+</body>
+</html>
