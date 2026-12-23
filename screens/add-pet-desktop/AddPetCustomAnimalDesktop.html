@@ -185,38 +185,73 @@
             <span class="shrink-0 rounded-full bg-premium text-on-premium px-2.5 py-0.5 font-label text-label-sm" data-design-text-token="label-sm">$5 one-time</span>
           </div>
 
-          <form class="flex flex-col gap-4">
+          <form id="customPetFormDesktop" class="flex flex-col gap-4">
             <label class="flex flex-col gap-1.5">
               <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Pet Name &amp; Species</span>
-              <input type="text" value="Pip — Axolotl (Ambystoma mexicanum)" class="w-full rounded-md bg-light-surface border border-light-outline-variant px-3.5 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary" />
+              <input id="petNameDesktop" type="text" value="Pip — Axolotl (Ambystoma mexicanum)" class="w-full rounded-md bg-light-surface border border-light-outline-variant px-3.5 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary" />
             </label>
 
             <div class="grid grid-cols-2 gap-3">
               <label class="flex flex-col gap-1.5">
                 <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Habitat &amp; Temp</span>
-                <input type="text" value="60–64°F Coldwater" class="w-full rounded-md bg-light-surface border border-light-outline-variant px-3.5 py-2.5 font-mono text-mono-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary" />
+                <input id="petHabitatDesktop" type="text" value="60–64°F Coldwater" class="w-full rounded-md bg-light-surface border border-light-outline-variant px-3.5 py-2.5 font-mono text-mono-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary" />
               </label>
               <label class="flex flex-col gap-1.5">
                 <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Feeding Cadence</span>
-                <input type="text" value="Every 2–3 days" class="w-full rounded-md bg-light-surface border border-light-outline-variant px-3.5 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary" />
+                <input id="petCadenceDesktop" type="text" value="Every 2–3 days" class="w-full rounded-md bg-light-surface border border-light-outline-variant px-3.5 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary" />
               </label>
             </div>
 
             <label class="flex flex-col gap-1.5">
               <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Safe Foods &amp; Care Notes</span>
-              <textarea rows="4" class="w-full rounded-md bg-light-surface border border-light-outline-variant px-3.5 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">Earthworms &amp; sinking carnivore pellets. Keep tank unheated, 20% weekly water change, fine sand or bare bottom only.</textarea>
+              <textarea id="petNotesDesktop" rows="4" class="w-full rounded-md bg-light-surface border border-light-outline-variant px-3.5 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">Earthworms &amp; sinking carnivore pellets. Keep tank unheated, 20% weekly water change, fine sand or bare bottom only.</textarea>
             </label>
 
             <button
+              id="saveCustomPetBtnDesktop"
               type="button"
               class="w-full inline-flex items-center justify-center gap-2 rounded-full bg-light-primary-container hover:bg-light-primary text-light-on-primary-container px-6 py-3 font-label text-label-lg transition-colors duration-state-change ease-state-change"
             >
-              <span data-design-text-token="label-lg">Save Custom Animal ($5 one-time Plan)</span>
+              <span id="saveCustomPetLabelDesktop" data-design-text-token="label-lg">Save Custom Animal ($5 one-time Plan)</span>
             </button>
           </form>
         </section>
       </main>
     </div>
   </div>
+  <script>
+    (() => {
+      const btn = document.getElementById("saveCustomPetBtnDesktop");
+      const label = document.getElementById("saveCustomPetLabelDesktop");
+      if (!btn || !label) return;
+      btn.addEventListener("click", async () => {
+        btn.disabled = true;
+        label.textContent = "Saving & Feeding SparkyAI...";
+        try {
+          const res = await fetch("https://ocbwsdhpccpeovhpnqus.supabase.co/functions/v1/pet-records", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "create-pet",
+              name: document.getElementById("petNameDesktop")?.value || "",
+              habitat: document.getElementById("petHabitatDesktop")?.value || "",
+              cadence: document.getElementById("petCadenceDesktop")?.value || "",
+              notes: document.getElementById("petNotesDesktop")?.value || "",
+              feedToSparky: true,
+            }),
+          });
+          const data = await res.json();
+          label.textContent = data.ok
+            ? (data.sparkyIndexed ? "Saved & Fed to SparkyAI" : "Saved to Supabase")
+            : "Retry Save";
+        } catch (err) {
+          if (window.Sentry) window.Sentry.captureException(err);
+          label.textContent = "Retry Save";
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    })();
+  </script>
 </body>
 </html>
