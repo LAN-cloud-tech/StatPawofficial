@@ -83,6 +83,14 @@
         </div>
 
         <div class="flex items-center gap-3">
+          <button
+            id="syncAuthBtnDesktop"
+            type="button"
+            class="inline-flex items-center gap-2 rounded-full bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant px-4 py-2.5 font-label text-label-lg text-light-primary transition-colors duration-state-change ease-state-change"
+          >
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">sync</span>
+            <span id="syncAuthLabelDesktop" data-design-text-token="label-lg">Cross-Device Sync</span>
+          </button>
           <a
             href="../add-pet-desktop/AddPetCustomAnimalDesktop.html"
             data-component-id="button-with-icon"
@@ -138,7 +146,7 @@
               <span class="font-label text-label-sm text-light-on-surface-variant tabular-nums" data-design-text-token="label-sm">2 Free · 1 Premium ($5 one-time)</span>
             </div>
 
-            <div class="grid grid-cols-3 gap-4 items-stretch">
+            <div id="desktopPetsGrid" class="grid grid-cols-3 gap-4 items-stretch">
               <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-4 flex flex-col gap-3 shadow-sm">
                 <div class="relative">
                   <img src="../../images/pet_dog_golden.jpg" alt="Barnaby the Golden Retriever" class="w-full h-36 object-cover rounded-md" />
@@ -242,5 +250,93 @@
       </main>
     </div>
   </div>
+  <dialog id="syncAuthModalDesktop" class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-6 max-w-md w-full shadow-lg">
+    <form id="syncAuthFormDesktop" class="flex flex-col gap-3">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="font-title text-title-lg text-light-on-surface">Cross-Device Sync</h3>
+        <button type="button" id="closeSyncModalDesktop" class="rounded-full px-2.5 py-1 font-label text-label-sm text-light-on-surface-variant">Close</button>
+      </div>
+      <p class="font-body text-body-md text-light-on-surface-variant">Enter your email for a one-tap Supabase Magic Link to sync your $5 PetKind Plus unlock, pets, and reminders across devices.</p>
+      <input id="syncEmailDesktop" type="email" required placeholder="you@example.com" class="w-full rounded-md bg-light-surface border border-light-outline-variant px-3.5 py-2 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary" />
+      <button id="sendMagicLinkDesktop" type="submit" class="w-full rounded-full bg-light-primary-container hover:bg-light-primary text-light-on-primary-container px-4 py-2.5 font-label text-label-lg">Send Magic Link</button>
+    </form>
+  </dialog>
+  <script>
+    (() => {
+      const PETS_ENDPOINT = "https://ocbwsdhpccpeovhpnqus.supabase.co/functions/v1/pet-records";
+      const syncBtn = document.getElementById("syncAuthBtnDesktop");
+      const syncLabel = document.getElementById("syncAuthLabelDesktop");
+      const modal = document.getElementById("syncAuthModalDesktop");
+      const closeBtn = document.getElementById("closeSyncModalDesktop");
+      const syncForm = document.getElementById("syncAuthFormDesktop");
+      if (localStorage.getItem("petkind_user_email") && syncLabel) {
+        syncLabel.textContent = "Synced";
+      }
+      if (syncBtn && modal) syncBtn.addEventListener("click", () => modal.showModal());
+      if (closeBtn && modal) closeBtn.addEventListener("click", () => modal.close());
+      if (syncForm) {
+        syncForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const email = document.getElementById("syncEmailDesktop")?.value.trim();
+          const sendBtn = document.getElementById("sendMagicLinkDesktop");
+          if (!email || !sendBtn) return;
+          sendBtn.disabled = true;
+          sendBtn.textContent = "Sending Link...";
+          try {
+            const res = await fetch(PETS_ENDPOINT, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ action: "send-magic-link", email }),
+            });
+            const data = await res.json();
+            if (data.ok) {
+              if (data.user_id) localStorage.setItem("petkind_user_id", data.user_id);
+              localStorage.setItem("petkind_user_email", email);
+              if (syncLabel) syncLabel.textContent = "Synced";
+              sendBtn.textContent = data.emailSent ? "Magic Link Sent!" : "Account Synced";
+            } else {
+              sendBtn.textContent = "Retry";
+            }
+          } catch {
+            sendBtn.textContent = "Retry";
+          } finally {
+            sendBtn.disabled = false;
+          }
+        });
+      }
+
+      const grid = document.getElementById("desktopPetsGrid");
+      if (grid) {
+        fetch(PETS_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "list-pets" }),
+        })
+          .then((r) => r.json())
+          .then((data) => {
+            if (!data.ok || !Array.isArray(data.pets)) return;
+            const existing = new Set(["barnaby", "mochi", "saffron"]);
+            data.pets.forEach((p) => {
+              if (!p.name || existing.has(p.name.toLowerCase())) return;
+              existing.add(p.name.toLowerCase());
+              const art = document.createElement("article");
+              art.className = "h-full rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-4 flex flex-col gap-3 shadow-sm";
+              art.innerHTML = `
+                <div class="flex items-center justify-between gap-2">
+                  <span class="rounded-full bg-premium text-on-premium px-2.5 py-0.5 font-label text-label-sm">Custom</span>
+                  <span class="font-mono text-mono-md text-light-on-surface-variant">${p.species}</span>
+                </div>
+                <div>
+                  <h3 class="font-title text-title-md text-light-on-surface">${p.name}</h3>
+                  <p class="font-body text-body-md text-light-on-surface-variant">${p.habitat_notes || p.diet_notes || "Synced profile"}</p>
+                </div>
+              `;
+              grid.appendChild(art);
+            });
+          })
+          .catch(() => {});
+      }
+    })();
+  </script>
 </body>
 </html>
