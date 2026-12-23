@@ -355,6 +355,28 @@
 
       const grid = document.getElementById("homePetsGrid");
       if (grid) {
+        let savedPhotos = {};
+        try { savedPhotos = JSON.parse(localStorage.getItem("petkind_pet_photos") || "{}"); } catch {}
+        const speciesFallback = (sp) => {
+          const s = (sp || "").toLowerCase();
+          if (s.includes("axolotl")) return "../../images/species_axolotl_illustration.jpg";
+          if (s.includes("cockatiel")) return "../../images/species_cockatiel_illustration.jpg";
+          if (s.includes("gecko")) return "../../images/species_leopard_gecko_illustration.jpg";
+          if (s.includes("glider")) return "../../images/species_sugar_glider_illustration.jpg";
+          if (s.includes("ferret")) return "../../images/species_ferret_illustration.jpg";
+          if (s.includes("hedgehog")) return "../../images/species_hedgehog_illustration.jpg";
+          if (s.includes("chinchilla")) return "../../images/species_chinchilla_illustration.jpg";
+          if (s.includes("guinea")) return "../../images/species_guinea_pig_illustration.jpg";
+          if (s.includes("turtle") || s.includes("tortoise")) return "../../images/species_turtle_tortoise_illustration.jpg";
+          if (s.includes("snake") || s.includes("python")) return "../../images/species_snake_python_illustration.jpg";
+          if (s.includes("fish") || s.includes("betta")) return "../../images/species_fish_aquatic_illustration.jpg";
+          if (s.includes("parrot") || s.includes("macaw")) return "../../images/species_parrot_macaw_illustration.jpg";
+          if (s.includes("dragon")) return "../../images/species_bearded_dragon_illustration.jpg";
+          if (s.includes("rabbit")) return "../../images/species_rabbit_lop_illustration.jpg";
+          if (s.includes("dog") || s.includes("retriever")) return "../../images/breed_golden_retriever_illustration.jpg";
+          if (s.includes("cat")) return "../../images/breed_maine_coon_illustration.jpg";
+          return "../../images/petkind_logo.jpg";
+        };
         fetch(PETS_ENDPOINT, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -367,9 +389,12 @@
             data.pets.forEach((p) => {
               if (!p.name || existing.has(p.name.toLowerCase())) return;
               existing.add(p.name.toLowerCase());
+              const key = p.name.split("—")[0].trim().toLowerCase();
+              const imgSrc = savedPhotos[key] || savedPhotos[p.name.toLowerCase()] || speciesFallback(p.species);
               const art = document.createElement("article");
-              art.className = "h-full rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-3 flex flex-col gap-2.5 shadow-sm";
+              art.className = "h-full rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-3 flex flex-col gap-2.5 shadow-sm cursor-pointer";
               art.innerHTML = `
+                <img src="${imgSrc}" alt="${p.name}" class="w-full h-24 object-cover rounded-md" />
                 <div class="flex items-center justify-between gap-2">
                   <span class="rounded-full bg-premium text-on-premium px-2 py-0.5 font-label text-label-sm">Custom</span>
                   <span class="font-mono text-mono-md text-light-on-surface-variant">${p.species}</span>
@@ -379,6 +404,9 @@
                   <p class="font-body text-body-md text-light-on-surface-variant">${p.habitat_notes || p.diet_notes || "Synced profile"}</p>
                 </div>
               `;
+              art.addEventListener("click", () => {
+                try { localStorage.setItem("petkind_active_pet", JSON.stringify({ name: p.name, species: p.species, summary: p.habitat_notes || p.diet_notes || "" })); } catch {}
+              });
               grid.appendChild(art);
             });
           })
