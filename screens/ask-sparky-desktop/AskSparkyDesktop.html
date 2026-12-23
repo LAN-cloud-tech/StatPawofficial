@@ -88,10 +88,13 @@
               <span class="font-mono text-mono-md text-light-on-surface-variant" data-design-text-token="mono-md">60–64°F</span>
             </div>
           </div>
-          <div class="mt-2 pt-3 border-t border-light-outline-variant flex flex-col gap-1">
+          <div class="mt-2 pt-3 border-t border-light-outline-variant flex flex-col gap-1.5">
             <span class="font-label text-label-sm text-light-tertiary" data-design-text-token="label-sm">3-Phase RAG Safety Guardrails</span>
             <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">
               Answers cite WSAVA, AAHA/AVMA, ASPCA 2025, and ARAV/AAV/AEMV—and escalate red-flag symptoms straight to 24/7 ER.
+            </p>
+            <p class="font-mono text-mono-md text-light-on-surface-variant pt-1" data-design-text-token="mono-md">
+              ASPCA (888) 426-4435 · Treats &lt;10% RER
             </p>
           </div>
         </section>
@@ -116,6 +119,13 @@
                 For <strong class="text-light-on-surface">Pip</strong>, your custom care notes schedule a 20% coldwater tank change tomorrow morning.
               </p>
             </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button type="button" class="sparky-chip rounded-full bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant px-3 py-1.5 font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">Check toxic houseplants</button>
+            <button type="button" class="sparky-chip rounded-full bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant px-3 py-1.5 font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">Calculate daily kcal (RER)</button>
+            <button type="button" class="sparky-chip rounded-full bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant px-3 py-1.5 font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">Puppy &amp; kitten vaccine gap</button>
+            <button type="button" class="sparky-chip rounded-full bg-light-error-container hover:bg-light-error/20 border border-light-error px-3 py-1.5 font-label text-label-sm text-light-on-error-container" data-design-text-token="label-sm">Emergency red flags</button>
           </div>
 
           <div class="pt-2 border-t border-light-outline-variant flex items-center gap-3">
@@ -165,10 +175,10 @@
         return div;
       }
 
-      async function sendMessage() {
-        const text = input.value.trim();
+      async function sendMessage(rawText) {
+        const text = (typeof rawText === "string" ? rawText : input.value).trim();
         if (!text) return;
-        input.value = "";
+        if (typeof rawText !== "string") input.value = "";
         sendBtn.disabled = true;
         appendUserBubble(text);
         const loading = appendSparkyBubble("Checking WSAVA, ASPCA 2025 & ARAV guides...", "Sparky · Thinking", false);
@@ -192,7 +202,14 @@
         }
       }
 
-      sendBtn.addEventListener("click", sendMessage);
+      document.querySelectorAll(".sparky-chip").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          const q = chip.getAttribute("data-prompt") || chip.textContent.trim();
+          sendMessage(q);
+        });
+      });
+
+      sendBtn.addEventListener("click", () => sendMessage());
       input.addEventListener("keydown", (e) => { if (e.key === "Enter") sendMessage(); });
     })();
   </script>
