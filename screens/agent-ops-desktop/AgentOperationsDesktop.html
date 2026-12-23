@@ -217,6 +217,36 @@
               <span>0 cross-species risks</span>
             </div>
           </article>
+
+          <!-- Agent 9: Improvement Scout & Relay -->
+          <article class="h-full rounded-xl bg-light-surface-container-lowest border border-light-primary/40 p-5 flex flex-col gap-3 shadow-sm">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">9. Improvement Scout &amp; Relay</span>
+              <span class="shrink-0 rounded-full bg-light-primary-container text-light-on-primary-container px-2.5 py-0.5 font-label text-label-sm" data-design-text-token="label-sm">Approval Gate</span>
+            </div>
+            <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">
+              Discovers UI, veterinary, and speed improvements across all 14 screens and relays tasks to specialist agents—paused until your approval.
+            </p>
+            <div class="mt-auto pt-2 border-t border-light-outline-variant flex items-center justify-between font-mono text-mono-md text-light-on-surface-variant tabular-nums">
+              <span>Cadence: Continuous</span>
+              <span>Relay: Human-Gated</span>
+            </div>
+          </article>
+
+          <!-- Agent 10: UI & Experience Improver -->
+          <article class="h-full rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-5 flex flex-col gap-3 shadow-sm">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">10. UI &amp; Experience Improver</span>
+              <span class="shrink-0 rounded-full bg-success text-on-success px-2.5 py-0.5 font-label text-label-sm" data-design-text-token="label-sm">Refreshed</span>
+            </div>
+            <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">
+              Executes approved UI/UX fluidity upgrades: active-pet RER prefill, progressive ER clinic cache, Sparky Vet Notes, and mobile/desktop parity.
+            </p>
+            <div class="mt-auto pt-2 border-t border-light-outline-variant flex items-center justify-between font-mono text-mono-md text-light-on-surface-variant tabular-nums">
+              <span>Cadence: On approval</span>
+              <span>14 screens verified</span>
+            </div>
+          </article>
         </section>
 
         <!-- Completed Upgrades & Autonomous Fine-Tuning -->
@@ -351,7 +381,7 @@
 
       async function runBrain(trigger) {
         if (btn) btn.disabled = true;
-        if (label) label.textContent = "Running 8 Agents...";
+        if (label) label.textContent = "Running 10 Agents...";
         try {
           const res = await fetch(BRAIN, {
             method: "POST",
@@ -360,7 +390,7 @@
           });
           const data = await res.json();
           const connected = Object.values(data.integrations || {}).filter((i) => i.status === "connected").length;
-          if (label) label.textContent = data.ok ? `All Clear · ${connected}/9 Live` : "Check Failed";
+          if (label) label.textContent = data.ok ? `10 Agents · ${connected}/9 Live` : "Check Failed";
           const pending = (data.actions || []).filter((a) => a.status === "pending_approval");
           if (badge) badge.textContent = `${pending.length} Pending`;
           if (list) {
@@ -372,21 +402,42 @@
                 const row = document.createElement("div");
                 row.className = "rounded-lg bg-light-surface-container-low p-3.5 flex items-center justify-between gap-4";
                 row.innerHTML = `<div class="min-w-0"><p class="font-title text-title-md text-light-on-surface">${a.agent}: ${a.title}</p><p class="font-body text-body-md text-light-on-surface-variant">${a.detail}</p></div>`;
+                const btnWrap = document.createElement("div");
+                btnWrap.className = "shrink-0 flex items-center gap-2";
                 const appBtn = document.createElement("button");
                 appBtn.type = "button";
-                appBtn.className = "shrink-0 rounded-full bg-light-primary-container hover:bg-light-primary text-light-on-primary-container px-4 py-1.5 font-label text-label-sm";
-                appBtn.textContent = "Approve";
+                appBtn.className = "rounded-full bg-light-primary-container hover:bg-light-primary text-light-on-primary-container px-4 py-1.5 font-label text-label-sm";
+                appBtn.textContent = "Approve & Relay";
+                const holdBtn = document.createElement("button");
+                holdBtn.type = "button";
+                holdBtn.className = "rounded-full bg-light-surface-container border border-light-outline-variant text-light-on-surface-variant px-3 py-1.5 font-label text-label-sm";
+                holdBtn.textContent = "Hold";
                 appBtn.addEventListener("click", async () => {
                   appBtn.disabled = true;
-                  appBtn.textContent = "Approving...";
+                  holdBtn.disabled = true;
+                  appBtn.textContent = "Relaying...";
                   await fetch(BRAIN, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ approveAction: { actionType: a.actionType, ...(a.payload || {}) } }),
+                    body: JSON.stringify({ approveAction: { actionType: a.actionType, title: a.title, ...(a.payload || {}) } }),
                   });
-                  appBtn.textContent = "Approved";
+                  appBtn.textContent = "Relayed ✓";
+                  holdBtn.remove();
                 });
-                row.appendChild(appBtn);
+                holdBtn.addEventListener("click", async () => {
+                  appBtn.disabled = true;
+                  holdBtn.disabled = true;
+                  await fetch(BRAIN, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ rejectAction: { actionType: a.actionType, title: a.title } }),
+                  });
+                  holdBtn.textContent = "Held";
+                  appBtn.remove();
+                });
+                btnWrap.appendChild(holdBtn);
+                btnWrap.appendChild(appBtn);
+                row.appendChild(btnWrap);
                 list.appendChild(row);
               });
             }
