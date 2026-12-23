@@ -118,12 +118,35 @@ Deno.serve(async (req) => {
       });
     }
 
-    const { error } = await supabase.from("user_entitlements").upsert({
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!uuidRegex.test(userId)) {
+      return new Response(JSON.stringify({ error: "Invalid user_id format; expected UUID" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    let { error } = await supabase.from("user_entitlements").upsert({
       user_id: userId,
       has_petkind_plus: true,
       stripe_payment_intent_id: paymentIntentId ?? null,
       unlocked_at: new Date().toISOString(),
     });
+
+    if (error && (error.code === "23503" || error.message?.includes("foreign key constraint"))) {
+      await supabase.auth.admin.createUser({
+        id: userId,
+        email: `${userId}@anon.petkind.app`,
+        email_confirm: true,
+      });
+      const retry = await supabase.from("user_entitlements").upsert({
+        user_id: userId,
+        has_petkind_plus: true,
+        stripe_payment_intent_id: paymentIntentId ?? null,
+        unlocked_at: new Date().toISOString(),
+      });
+      error = retry.error;
+    }
 
     if (error) {
       return new Response(JSON.stringify({ error: error.message }), {
