@@ -315,6 +315,15 @@
               localStorage.setItem("petkind_pet_photos", JSON.stringify(photos));
             } catch {}
           }
+          if (data.ok) {
+            try {
+              const shortName = (petName || "Pet").split("—")[0].trim();
+              localStorage.setItem("petkind_active_pet", JSON.stringify({ name: shortName, species: document.getElementById("petHabitatDesktop")?.value || "pet", summary: document.getElementById("petNotesDesktop")?.value || "" }));
+            } catch {}
+            if (!document.getElementById("openCareAfterSaveDesktop")) {
+              btn.insertAdjacentHTML("afterend", '<a id="openCareAfterSaveDesktop" href="../nutrition-care-desktop/NutritionAndCareDesktop.html" class="mt-2 inline-flex items-center justify-center gap-1.5 w-full rounded-full bg-light-surface-container-low border border-light-outline-variant px-4 py-2 font-label text-label-sm text-light-primary">Open Care Guide &rarr;</a>');
+            }
+          }
           label.textContent = data.ok
             ? (data.sparkyIndexed ? "Saved & Fed to SparkyAI" : "Saved to Supabase")
             : "Retry Save";
