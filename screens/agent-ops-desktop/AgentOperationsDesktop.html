@@ -9,13 +9,12 @@
   <link href="https://fonts.googleapis.com/css2?family=Alatsi&family=Instrument+Sans:wght@400;500;600;700&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
   <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
-  <script src="https://js.sentry-cdn.com/9cbd63444adb7f312647ff89c25cd2f2.min.js" crossorigin="anonymous"></script>
+  <script src="https://browser.sentry-cdn.com/8.48.0/bundle.min.js" crossorigin="anonymous"></script>
   <script>
-    if (window.Sentry && typeof window.Sentry.onLoad === "function") {
-      window.Sentry.onLoad(function () {
-        window.Sentry.init({
-          dsn: "https://9cbd63444adb7f312647ff89c25cd2f2@o4512651772624896.ingest.us.sentry.io/4512652004425728",
-        });
+    if (window.Sentry && typeof window.Sentry.init === "function") {
+      window.Sentry.init({
+        dsn: "https://9cbd63444adb7f312647ff89c25cd2f2@o4512651772624896.ingest.us.sentry.io/4512652004425728",
+        tracesSampleRate: 0.2,
       });
     }
   </script>
@@ -80,8 +79,8 @@
           <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">System &amp; Autonomous Agents</h1>
           <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">8 agents prepared across all PetKind functions: QA, Sparky feed, vet research, ER availability, and household safety</p>
         </div>
-        <button type="button" class="shrink-0 rounded-full bg-light-primary-container hover:bg-light-primary text-light-on-primary-container px-5 py-2.5 font-label text-label-lg transition-colors duration-state-change ease-state-change">
-          <span data-design-text-token="label-lg">Run All 8 Checks</span>
+        <button id="run-all-checks-btn" type="button" class="shrink-0 rounded-full bg-light-primary-container hover:bg-light-primary text-light-on-primary-container px-5 py-2.5 font-label text-label-lg transition-colors duration-state-change ease-state-change">
+          <span id="run-all-checks-label" data-design-text-token="label-lg">Run All 8 Checks</span>
         </button>
       </header>
 
@@ -331,5 +330,31 @@
       </main>
     </div>
   </div>
+  <script>
+    (() => {
+      const btn = document.getElementById("run-all-checks-btn");
+      const label = document.getElementById("run-all-checks-label");
+      if (!btn || !label) return;
+      btn.addEventListener("click", async () => {
+        btn.disabled = true;
+        label.textContent = "Running 8 Agents...";
+        try {
+          const res = await fetch("https://ocbwsdhpccpeovhpnqus.supabase.co/functions/v1/autonomous-brain", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ trigger: "console_manual_run" }),
+          });
+          const data = await res.json();
+          const connected = Object.values(data.integrations || {}).filter((i) => i.status === "connected").length;
+          label.textContent = data.ok ? `All Clear · ${connected}/9 Live` : "Check Failed";
+        } catch (err) {
+          if (window.Sentry) window.Sentry.captureException(err);
+          label.textContent = "Retry Checks";
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    })();
+  </script>
 </body>
 </html>
