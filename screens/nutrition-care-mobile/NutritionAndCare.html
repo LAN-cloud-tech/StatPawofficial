@@ -254,23 +254,36 @@
         .then((data) => {
           if (!data.ok || !Array.isArray(data.guides) || !section) return;
           const imgMap = {
+            dog: "../../images/pet_dog_golden.jpg",
+            "golden retriever": "../../images/pet_dog_golden.jpg",
+            "french bulldog": "../../images/pet_dog_golden.jpg",
+            "german shepherd": "../../images/pet_dog_golden.jpg",
+            cat: "../../images/pet_cat_tabby.jpg",
+            "maine coon": "../../images/pet_cat_tabby.jpg",
+            siamese: "../../images/pet_cat_tabby.jpg",
+            "bearded dragon": "../../images/pet_bearded_dragon.jpg",
+            rabbit: "../../images/pet_rabbit_lop.jpg",
+            axolotl: "../../images/species_axolotl_illustration.jpg",
+            cockatiel: "../../images/species_cockatiel_illustration.jpg",
+            "leopard gecko": "../../images/species_leopard_gecko_illustration.jpg",
+            "sugar glider": "../../images/species_sugar_glider_illustration.jpg",
             ferret: "../../images/species_ferret_illustration.jpg",
             hedgehog: "../../images/species_hedgehog_illustration.jpg",
             chinchilla: "../../images/species_chinchilla_illustration.jpg",
             "guinea pig": "../../images/species_guinea_pig_illustration.jpg",
-            turtle: "../../images/species_turtle_tortoise_illustration.jpg",
             tortoise: "../../images/species_turtle_tortoise_illustration.jpg",
+            turtle: "../../images/species_turtle_tortoise_illustration.jpg",
+            "ball python": "../../images/species_snake_python_illustration.jpg",
             snake: "../../images/species_snake_python_illustration.jpg",
-            python: "../../images/species_snake_python_illustration.jpg",
+            "betta fish": "../../images/species_fish_aquatic_illustration.jpg",
             fish: "../../images/species_fish_aquatic_illustration.jpg",
-            betta: "../../images/species_fish_aquatic_illustration.jpg",
             parrot: "../../images/species_parrot_macaw_illustration.jpg",
             macaw: "../../images/species_parrot_macaw_illustration.jpg",
           };
           const shown = new Set(["axolotl", "cockatiel", "leopard gecko", "sugar glider"]);
           data.guides.forEach((g) => {
             const sp = (g.species || "").replace(/_/g, " ").toLowerCase();
-            if (!sp || shown.has(sp) || sp === "dog" || sp === "cat" || sp === "bearded dragon" || sp === "rabbit") return;
+            if (!sp || shown.has(sp)) return;
             shown.add(sp);
             const art = document.createElement("article");
             const imgSrc = imgMap[sp] || "../../images/petkind_logo.jpg";
