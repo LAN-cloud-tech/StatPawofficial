@@ -250,6 +250,9 @@
           .then((r) => r.json())
           .then((data) => {
             if (!data.ok || !Array.isArray(data.pets) || data.pets.length === 0) return;
+            let savedName = "";
+            try { savedName = (JSON.parse(localStorage.getItem("petkind_active_pet") || "null")?.name || "").toLowerCase(); } catch {}
+            let defaultBtn = null;
             tabs.innerHTML = "";
             data.pets.forEach((p, idx) => {
               const b = document.createElement("button");
@@ -267,6 +270,7 @@
                 });
                 b.setAttribute("aria-selected", "true");
                 b.className = "shrink-0 rounded-full bg-light-primary-container text-light-on-primary-container px-3.5 py-1 font-label text-label-sm";
+                try { localStorage.setItem("petkind_active_pet", JSON.stringify({ name: p.name, species: p.species, summary: p.habitat_notes || p.diet_notes || "" })); } catch {}
                 if (heading) heading.textContent = `${p.name} · Clinic Intake Packet`;
                 if (weightBadge) weightBadge.textContent = p.weight_lbs ? `${p.weight_lbs} lbs` : p.species;
                 summaryBox.innerHTML = `
@@ -275,8 +279,10 @@
                   <p><strong class="text-light-on-surface">Diet &amp; Notes:</strong> ${p.diet_notes || "Tracked in PetKind"}</p>
                 `;
               });
+              if (savedName && p.name && p.name.toLowerCase() === savedName) defaultBtn = b;
               tabs.appendChild(b);
             });
+            if (defaultBtn) defaultBtn.click();
           })
           .catch(() => {});
       }
