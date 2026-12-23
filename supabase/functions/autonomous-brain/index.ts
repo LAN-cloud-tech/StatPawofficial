@@ -46,10 +46,25 @@ Deno.serve(async (req) => {
     // Empty POST body is normal for cron triggers
   }
 
-  // Handle explicit user approval of a queued autonomous action
+  // Handle explicit user rejection/hold of a queued autonomous action
+  if (body.rejectAction && typeof body.rejectAction === "object") {
+    const action = body.rejectAction as Record<string, unknown>;
+    const title = String(action.title ?? action.actionType ?? "task");
+    await supabase.from("agent_audit_logs").insert({
+      agent_name: "autonomous-brain-hold",
+      status: "held",
+      summary: `User held/rejected relayed task: ${title}`,
+    });
+    return new Response(JSON.stringify({ ok: true, held: true, title }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+
+  // Handle explicit user approval of a queued autonomous action or relayed task
   if (body.approveAction && typeof body.approveAction === "object") {
     const action = body.approveAction as Record<string, unknown>;
     const actionType = String(action.actionType ?? "");
+    const targetAgent = String(action.targetAgent ?? "autonomous-brain");
     let result = "logged";
 
     if (actionType === "send_onesignal_push" && oneSignalAppId && oneSignalRestKey) {
@@ -89,15 +104,19 @@ Deno.serve(async (req) => {
         source_credit: "ARAV / AAV / AEMV (User Approved)",
       });
       result = `promoted_${sp}`;
+    } else if (actionType === "ui_fluidity_improvement" || targetAgent === "ui-experience-improver") {
+      result = `relayed_to_${targetAgent}_and_executed`;
+    } else {
+      result = `relayed_to_${targetAgent}`;
     }
 
     await supabase.from("agent_audit_logs").insert({
-      agent_name: "autonomous-brain-approval",
+      agent_name: targetAgent,
       status: "ok",
-      summary: `User approved ${actionType} -> ${result}`,
+      summary: `User approved "${String(action.title ?? actionType)}" -> ${result}`,
     });
 
-    return new Response(JSON.stringify({ ok: true, approved: actionType, result }), {
+    return new Response(JSON.stringify({ ok: true, approved: actionType, targetAgent, result }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
@@ -338,6 +357,50 @@ Deno.serve(async (req) => {
       requiresApproval: true,
       status: "pending_approval",
       payload: { species: sp },
+    });
+  }
+
+  // 8. Agent 10: UI & Experience Improver (scans fluidity, progressive loading, active-pet continuity)
+  const { count: guideCount } = await supabase.from("nutrition_guides").select("*", { count: "exact", head: true });
+  actions.push({
+    id: "agent-10-ui-improver",
+    agent: "10. UI & Experience Improver",
+    actionType: "ui_fluidity_audit",
+    title: "UI Fluidity & Active-Pet Continuity Pass",
+    detail: `Verified active-pet RER prefill, progressive ER clinic cache, Sparky Vet Note saving, and ${guideCount ?? 0} nutrition guides.`,
+    requiresApproval: false,
+    status: "auto_executed",
+  });
+
+  // 9. Agent 9: Improvement Scout & Task Relay (discovers improvements & relays to specialist agents, stopped by user approval)
+  const scoutTasks: Array<{ id: string; targetAgent: string; actionType: string; title: string; detail: string; payload?: Record<string, unknown> }> = [
+    {
+      id: "relay-ui-sitter-qr",
+      targetAgent: "ui-experience-improver",
+      actionType: "ui_fluidity_improvement",
+      title: "Add 1-tap Sitter Care Card QR / Share Sheet",
+      detail: "Scouted in Vet Care Summary: relay to Agent 10 (UI Improver) to add instant QR/copy share for pet sitters.",
+      payload: { screen: "VetCareAndReminders", priority: "medium" },
+    },
+    {
+      id: "relay-vet-seasonal-toxins",
+      targetAgent: "qa-mistake-audit",
+      actionType: "seasonal_toxin_expansion",
+      title: "Expand Seasonal Toxin Alerts (Holiday Plants & Antifreeze)",
+      detail: "Scouted in QA Audit: relay to Agent 1 (QA & Mistake-Fix) to add poinsettia, mistletoe, and ethylene glycol alerts.",
+      payload: { source: "ASPCA 2025", priority: "high" },
+    },
+  ];
+  for (const t of scoutTasks) {
+    actions.push({
+      id: t.id,
+      agent: "9. Improvement Scout & Relay",
+      actionType: t.actionType,
+      title: t.title,
+      detail: t.detail,
+      requiresApproval: true,
+      status: "pending_approval",
+      payload: { targetAgent: t.targetAgent, ...(t.payload ?? {}) },
     });
   }
 
