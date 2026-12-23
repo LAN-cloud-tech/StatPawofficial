@@ -31,8 +31,44 @@ Deno.serve(async (req) => {
     );
   }
 
-  const body = await req.json();
+  const webhookSecret = Deno.env.get("Stripe_webhook_secret") ?? Deno.env.get("STRIPE_WEBHOOK_SECRET");
+  const rawBody = await req.text();
+  const sigHeader = req.headers.get("stripe-signature");
+
+  if (sigHeader && webhookSecret) {
+    const parts = Object.fromEntries(sigHeader.split(",").map((p) => p.split("=")));
+    if (!parts.t || !parts.v1) {
+      return new Response(JSON.stringify({ error: "Invalid stripe-signature header" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const key = await crypto.subtle.importKey(
+      "raw",
+      new TextEncoder().encode(webhookSecret),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["sign"]
+    );
+    const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${parts.t}.${rawBody}`));
+    const expected = Array.from(new Uint8Array(mac)).map((b) => b.toString(16).padStart(2, "0")).join("");
+    if (expected !== parts.v1) {
+      return new Response(JSON.stringify({ error: "Invalid Stripe webhook signature" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+  }
+
+  const body = rawBody ? JSON.parse(rawBody) : {};
   const action = body.action ?? "create-checkout";
+
+  if (action === "webhook-status") {
+    return new Response(
+      JSON.stringify({ ok: true, webhookSecretConfigured: Boolean(webhookSecret), stripeKeyConfigured: true }),
+      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  }
 
   if (action === "create-checkout") {
     const { user_id, success_url, cancel_url } = body;
