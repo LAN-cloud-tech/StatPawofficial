@@ -327,8 +327,10 @@
       });
       const unlockBtn = document.getElementById("unlockPlusBtnDesktop");
       const STRIPE_ENDPOINT = "https://ocbwsdhpccpeovhpnqus.supabase.co/functions/v1/stripe-entitlements";
-      const userId = localStorage.getItem("petkind_user_id") || (() => {
-        const id = "pk_" + Math.random().toString(36).slice(2, 10);
+      const isUuid = (v) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v || "");
+      const storedId = localStorage.getItem("petkind_user_id");
+      const userId = isUuid(storedId) ? storedId : (() => {
+        const id = (crypto.randomUUID ? crypto.randomUUID() : "00000000-0000-4000-8000-" + Math.random().toString(16).slice(2, 14).padEnd(12, "0"));
         localStorage.setItem("petkind_user_id", id);
         return id;
       })();
