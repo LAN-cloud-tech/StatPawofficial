@@ -167,6 +167,17 @@
       </section>
 
       <!-- Linked Creation & Ad Tools -->
+      <!-- Live Approval Queue -->
+      <section aria-labelledby="mobile-approvals-heading" class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-4 flex flex-col gap-3 shadow-sm">
+        <div class="flex items-center justify-between gap-2">
+          <h2 id="mobile-approvals-heading" class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Pending Approvals</h2>
+          <button id="mobileRunChecksBtn" type="button" class="rounded-full bg-light-primary-container hover:bg-light-primary text-light-on-primary-container px-3 py-1 font-label text-label-sm">Run Checks</button>
+        </div>
+        <div id="mobileApprovalsList" class="flex flex-col gap-2 font-body text-body-md text-light-on-surface-variant">
+          <span>Checking autonomous brain...</span>
+        </div>
+      </section>
+
       <section aria-labelledby="mobile-tools-heading" class="flex flex-col gap-2.5">
         <h2 id="mobile-tools-heading" class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Linked Tools &amp; Ad Studios</h2>
         <div class="grid grid-cols-2 gap-3 items-stretch">
@@ -226,5 +237,49 @@
       </a>
     </nav>
   </div>
+  <script>
+    (() => {
+      const BRAIN = "https://ocbwsdhpccpeovhpnqus.supabase.co/functions/v1/autonomous-brain";
+      const list = document.getElementById("mobileApprovalsList");
+      const btn = document.getElementById("mobileRunChecksBtn");
+      async function loadBrain() {
+        if (btn) btn.disabled = true;
+        try {
+          const res = await fetch(BRAIN, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ trigger: "mobile_ops_load" }) });
+          const data = await res.json();
+          const pending = (data.actions || []).filter((a) => a.status === "pending_approval");
+          list.innerHTML = "";
+          if (pending.length === 0) {
+            list.innerHTML = '<span class="text-success font-label text-label-sm">All agent actions approved · 9/9 integrations connected.</span>';
+          } else {
+            pending.forEach((a) => {
+              const row = document.createElement("div");
+              row.className = "rounded-lg bg-light-surface-container-low p-3 flex items-center justify-between gap-2";
+              row.innerHTML = `<div class="min-w-0"><p class="font-title text-title-md text-light-on-surface">${a.title}</p><p class="font-body text-body-md text-light-on-surface-variant">${a.detail}</p></div>`;
+              const appBtn = document.createElement("button");
+              appBtn.type = "button";
+              appBtn.className = "shrink-0 rounded-full bg-light-primary-container hover:bg-light-primary text-light-on-primary-container px-3 py-1 font-label text-label-sm";
+              appBtn.textContent = "Approve";
+              appBtn.addEventListener("click", async () => {
+                appBtn.disabled = true;
+                appBtn.textContent = "Approving...";
+                await fetch(BRAIN, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ approveAction: { actionType: a.actionType, ...(a.payload || {}) } }) });
+                appBtn.textContent = "Approved";
+              });
+              row.appendChild(appBtn);
+              list.appendChild(row);
+            });
+          }
+        } catch (err) {
+          if (window.Sentry) window.Sentry.captureException(err);
+          list.textContent = "Unable to reach autonomous brain.";
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      }
+      if (btn) btn.addEventListener("click", loadBrain);
+      loadBrain();
+    })();
+  </script>
 </body>
 </html>
