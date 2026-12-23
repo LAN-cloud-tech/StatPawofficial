@@ -131,6 +131,9 @@
           <h2 id="exotic-guides-heading" class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Exotic Species Guides</h2>
           <span class="rounded-full bg-premium text-on-premium px-2.5 py-0.5 font-label text-label-sm shrink-0" data-design-text-token="label-sm">$5 one-time</span>
         </div>
+        <div id="guideFilterBar" class="flex items-center gap-2 overflow-x-auto pb-1">
+          <button type="button" data-filter="all" class="guide-filter-btn shrink-0 rounded-full bg-light-primary-container text-light-on-primary-container px-3.5 py-1 font-label text-label-sm">All Species</button>
+        </div>
 
         <article class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-3.5 flex gap-3 items-start shadow-sm">
           <img src="../../images/species_axolotl_illustration.jpg" alt="Axolotl illustration" class="w-16 h-16 rounded-md object-cover shrink-0" />
@@ -209,11 +212,66 @@
   </div>
   <script>
     (() => {
+      const bar = document.getElementById("guideFilterBar");
+      const section = document.querySelector('section[aria-labelledby="exotic-guides-heading"]');
+      const applyFilter = (speciesKey) => {
+        if (!section) return;
+        section.querySelectorAll("article").forEach((card) => {
+          const title = (card.querySelector("h3")?.textContent || "").toLowerCase();
+          card.style.display = speciesKey === "all" || title.includes(speciesKey) ? "" : "none";
+        });
+        bar?.querySelectorAll(".guide-filter-btn").forEach((b) => {
+          const active = b.getAttribute("data-filter") === speciesKey;
+          b.className = active
+            ? "guide-filter-btn shrink-0 rounded-full bg-light-primary-container text-light-on-primary-container px-3.5 py-1 font-label text-label-sm"
+            : "guide-filter-btn shrink-0 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant px-3.5 py-1 font-label text-label-sm";
+        });
+      };
+
+      try {
+        const saved = JSON.parse(localStorage.getItem("petkind_active_pet") || "null");
+        if (saved?.species && bar) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.setAttribute("data-filter", saved.species.toLowerCase());
+          btn.className = "guide-filter-btn shrink-0 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant px-3.5 py-1 font-label text-label-sm";
+          btn.textContent = `${saved.name || "Active"} · ${saved.species}`;
+          bar.appendChild(btn);
+        }
+      } catch {}
+
+      bar?.addEventListener("click", (e) => {
+        const btn = e.target.closest(".guide-filter-btn");
+        if (btn) applyFilter(btn.getAttribute("data-filter") || "all");
+      });
+
       fetch("https://ocbwsdhpccpeovhpnqus.supabase.co/functions/v1/pet-records", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "list-guides" }),
-      }).catch((err) => window.Sentry && window.Sentry.captureException(err));
+      })
+        .then((r) => r.json())
+        .then((data) => {
+          if (!data.ok || !Array.isArray(data.guides) || !section) return;
+          const shown = new Set(["axolotl", "cockatiel", "leopard gecko", "sugar glider"]);
+          data.guides.forEach((g) => {
+            const sp = (g.species || "").replace(/_/g, " ").toLowerCase();
+            if (!sp || shown.has(sp) || sp === "dog" || sp === "cat" || sp === "bearded dragon" || sp === "rabbit") return;
+            shown.add(sp);
+            const art = document.createElement("article");
+            art.className = "rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-3.5 flex flex-col gap-1 shadow-sm";
+            art.innerHTML = `
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="font-title text-title-md text-light-on-surface capitalize">${sp}</h3>
+                <span class="rounded-full bg-light-surface-container text-light-on-surface-variant px-2.5 py-0.5 font-label text-label-sm">${g.safety_level || "guide"}</span>
+              </div>
+              <p class="font-body text-body-md text-light-on-surface-variant text-pretty">${g.summary}</p>
+              <span class="font-label text-label-sm text-light-on-surface-variant">Source: ${g.source_credit || "ARAV / AEMV"}</span>
+            `;
+            section.appendChild(art);
+          });
+        })
+        .catch((err) => window.Sentry && window.Sentry.captureException(err));
     })();
   </script>
 </body>
