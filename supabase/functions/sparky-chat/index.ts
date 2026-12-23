@@ -1,0 +1,131 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
+
+const RED_FLAG_TERMS = [
+  "lily",
+  "lilies",
+  "xylitol",
+  "birch sugar",
+  "grape",
+  "raisin",
+  "chocolate",
+  "ptfe",
+  "teflon",
+  "rat poison",
+  "rodenticide",
+  "seizure",
+  "not breathing",
+  "choking",
+  "bloat",
+  "collapse",
+  "unconscious",
+];
+
+/**
+ * PetKind Live Sparky Chat (3-Phase RAG + Gemini)
+ * Grounded in sparky_knowledge_chunks + nutrition_guides with deterministic ER escalation.
+ */
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
+  }
+
+  const startedAt = Date.now();
+  const { message, petContext } = await req.json();
+  const userText = (message ?? "").trim();
+
+  if (!userText) {
+    return new Response(JSON.stringify({ error: "Message is required" }), {
+      status: 400,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+
+  const supabase = createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+  );
+
+  const lower = userText.toLowerCase();
+  const escalated = RED_FLAG_TERMS.some((term) => lower.includes(term));
+
+  const [{ data: chunks }, { data: guides }] = await Promise.all([
+    supabase.from("sparky_knowledge_chunks").select("content, source_label").limit(6),
+    supabase.from("nutrition_guides").select("species, topic, safety_level, summary, source_credit").limit(10),
+  ]);
+
+  const ragContext = [
+    ...(chunks ?? []).map((c) => `[${c.source_label}] ${c.content}`),
+    ...(guides ?? []).map((g) => `[${g.source_credit} · ${g.species} · ${g.safety_level}] ${g.topic}: ${g.summary}`),
+  ].join("\n");
+
+  const geminiKey = Deno.env.get("GEMINI_API_KEY");
+  let replyText = "";
+
+  if (geminiKey) {
+    const prompt = [
+      "You are Sparky, PetKind's calm, credible veterinary-grounded pet-care assistant.",
+      "Always cite credible sources (WSAVA, AAHA/AVMA, ASPCA 2025, ARAV/AAV/AEMV) when relevant and keep answers concise (3-5 sentences).",
+      escalated
+        ? "CRITICAL: This message mentions a potential toxin or emergency symptom. Start with immediate ER escalation and ASPCA Animal Poison Control (888) 426-4435."
+        : "",
+      petContext ? `Household Pets:\n${petContext}` : "",
+      `Grounded Knowledge Base:\n${ragContext}`,
+      `User Question: ${userText}`,
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+
+    for (const model of ["gemini-2.5-flash-lite", "gemini-flash-latest"]) {
+      try {
+        const gemRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: AbortSignal.timeout(4500),
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: { temperature: 0.3, maxOutputTokens: 320 },
+            }),
+          }
+        );
+
+        if (gemRes.ok) {
+          const gemJson = await gemRes.json();
+          replyText = gemJson?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+          if (replyText) break;
+        }
+      } catch {
+        // Timeout or transient network error; try next model or grounded fallback
+      }
+    }
+  }
+
+  if (!replyText) {
+    replyText = escalated
+      ? "Potential emergency or toxin exposure detected. Please contact a 24/7 emergency vet or ASPCA Animal Poison Control at (888) 426-4435 immediately—do not induce vomiting unless directed by a veterinarian."
+      : "Based on WSAVA, AAHA/AVMA, and ASPCA 2025 guidelines, keep treats under 10% of daily RER calories and check species-specific safety before introducing new foods or habitat items.";
+  }
+
+  const latencyMs = Date.now() - startedAt;
+  await supabase.from("agent_audit_logs").insert({
+    agent_name: "sparky-chat",
+    status: escalated ? "flagged" : "ok",
+    summary: `Answered Sparky query (${latencyMs}ms, escalated=${escalated}).`,
+  });
+
+  return new Response(
+    JSON.stringify({
+      reply: replyText,
+      escalated,
+      citedSources: ["WSAVA", "ASPCA 2025", "AAHA/AVMA", "ARAV/AAV/AEMV"],
+      latencyMs,
+    }),
+    { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+  );
+});

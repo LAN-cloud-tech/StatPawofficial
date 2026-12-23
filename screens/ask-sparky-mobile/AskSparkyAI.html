@@ -42,7 +42,7 @@
       </section>
 
       <!-- Conversation Thread -->
-      <section aria-label="SparkyAI conversation" class="flex flex-col gap-3">
+      <section id="sparky-thread" aria-label="SparkyAI conversation" class="flex flex-col gap-3">
         <!-- User Message -->
         <div class="self-end max-w-[85%] rounded-xl rounded-br-sm bg-light-primary-container text-light-on-primary-container px-4 py-3">
           <p class="font-body text-body-md" data-design-text-token="body-md">
@@ -74,19 +74,21 @@
 
       <!-- Quick Prompt Chips -->
       <div class="flex flex-wrap gap-2 pt-1">
-        <button type="button" class="rounded-full bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant px-3 py-1.5 font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">Check toxic houseplants</button>
-        <button type="button" class="rounded-full bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant px-3 py-1.5 font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">Build weekly meal plan</button>
+        <button type="button" class="sparky-chip rounded-full bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant px-3 py-1.5 font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">Check toxic houseplants</button>
+        <button type="button" class="sparky-chip rounded-full bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant px-3 py-1.5 font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">Build weekly meal plan</button>
       </div>
     </main>
 
     <!-- Fixed Bottom Prompt Bar -->
     <div class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-light-surface-container-lowest border-t border-light-outline-variant p-3 flex items-center gap-2 z-20">
       <input
+        id="sparky-input"
         type="text"
         placeholder="Ask Sparky about any pet, diet, or symptom..."
         class="flex-1 rounded-full bg-light-surface border border-light-outline-variant px-4 py-2.5 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary"
       >
       <button
+        id="sparky-send"
         type="button"
         aria-label="Send message to SparkyAI"
         class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-primary-container hover:bg-light-primary text-light-on-primary-container transition-colors duration-state-change ease-state-change"
@@ -95,5 +97,76 @@
       </button>
     </div>
   </div>
+
+  <script>
+    (() => {
+      const thread = document.getElementById("sparky-thread");
+      const input = document.getElementById("sparky-input");
+      const sendBtn = document.getElementById("sparky-send");
+      const ENDPOINT = "https://ocbwsdhpccpeovhpnqus.supabase.co/functions/v1/sparky-chat";
+      const PET_CTX = "Barnaby (Dog, 64 lbs, 916 kcal RER), Mochi (Cat, 9.8 lbs, 227 kcal RER), Pip (Axolotl, 60-64F)";
+
+      function appendUserBubble(text) {
+        const div = document.createElement("div");
+        div.className = "self-end max-w-[85%] rounded-xl rounded-br-sm bg-light-primary-container text-light-on-primary-container px-4 py-3";
+        const p = document.createElement("p");
+        p.className = "font-body text-body-md";
+        p.textContent = text;
+        div.appendChild(p);
+        thread.appendChild(div);
+        div.scrollIntoView({ behavior: "smooth", block: "end" });
+      }
+
+      function appendSparkyBubble(text, meta, escalated) {
+        const div = document.createElement("div");
+        div.className = escalated
+          ? "self-start max-w-[92%] rounded-xl rounded-bl-sm bg-light-error-container border border-light-error p-4 flex flex-col gap-2 shadow-sm"
+          : "self-start max-w-[92%] rounded-xl rounded-bl-sm bg-light-surface-container-lowest border border-light-outline-variant p-4 flex flex-col gap-2 shadow-sm";
+        const header = document.createElement("span");
+        header.className = escalated ? "font-label text-label-sm text-light-error" : "font-label text-label-sm text-light-tertiary";
+        header.textContent = meta;
+        const body = document.createElement("p");
+        body.className = "font-body text-body-md text-light-on-surface text-pretty whitespace-pre-line";
+        body.textContent = text;
+        div.append(header, body);
+        thread.appendChild(div);
+        div.scrollIntoView({ behavior: "smooth", block: "end" });
+        return div;
+      }
+
+      async function sendMessage(rawText) {
+        const text = (rawText ?? input.value).trim();
+        if (!text) return;
+        input.value = "";
+        sendBtn.disabled = true;
+        appendUserBubble(text);
+        const loading = appendSparkyBubble("Checking WSAVA, ASPCA 2025 & ARAV guides...", "Sparky · Thinking", false);
+        try {
+          const res = await fetch(ENDPOINT, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message: text, petContext: PET_CTX }),
+          });
+          const data = await res.json();
+          loading.remove();
+          const label = data.escalated
+            ? "Sparky · URGENT ER ESCALATION (ASPCA 888-426-4435)"
+            : `Sparky · Live RAG (${data.latencyMs ?? 0}ms)`;
+          appendSparkyBubble(data.reply || "Unable to load response.", label, !!data.escalated);
+        } catch {
+          loading.remove();
+          appendSparkyBubble("Offline fallback: For poisonings call ASPCA (888) 426-4435; keep treats <10% of daily WSAVA RER.", "Sparky · Offline Safety", false);
+        } finally {
+          sendBtn.disabled = false;
+        }
+      }
+
+      sendBtn.addEventListener("click", () => sendMessage());
+      input.addEventListener("keydown", (e) => { if (e.key === "Enter") sendMessage(); });
+      document.querySelectorAll(".sparky-chip").forEach((btn) => {
+        btn.addEventListener("click", () => sendMessage(btn.textContent));
+      });
+    })();
+  </script>
 </body>
 </html>

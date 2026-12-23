@@ -98,7 +98,7 @@
 
         <!-- Right 8 Columns: Conversation -->
         <section class="col-span-8 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-6 flex flex-col gap-5 shadow-sm">
-          <div class="flex flex-col gap-4">
+          <div id="sparky-thread" class="flex flex-col gap-4">
             <div class="self-end max-w-lg rounded-xl rounded-br-sm bg-light-primary-container text-light-on-primary-container px-4 py-3">
               <p class="font-body text-body-md" data-design-text-token="body-md">Can Barnaby and Mochi both eat pumpkin tonight, and when is Pip's next water change?</p>
             </div>
@@ -119,8 +119,8 @@
           </div>
 
           <div class="pt-2 border-t border-light-outline-variant flex items-center gap-3">
-            <input type="text" placeholder="Ask Sparky about any pet, diet, or symptom..." class="flex-1 rounded-full bg-light-surface border border-light-outline-variant px-4 py-2.5 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary" />
-            <button type="button" class="inline-flex items-center gap-2 rounded-full bg-light-primary-container hover:bg-light-primary text-light-on-primary-container px-5 py-2.5 font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <input id="sparky-input" type="text" placeholder="Ask Sparky about any pet, diet, or symptom..." class="flex-1 rounded-full bg-light-surface border border-light-outline-variant px-4 py-2.5 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary" />
+            <button id="sparky-send" type="button" class="inline-flex items-center gap-2 rounded-full bg-light-primary-container hover:bg-light-primary text-light-on-primary-container px-5 py-2.5 font-label text-label-lg transition-colors duration-state-change ease-state-change">
               <span data-design-text-token="label-lg">Send</span>
             </button>
           </div>
@@ -128,5 +128,73 @@
       </main>
     </div>
   </div>
+
+  <script>
+    (() => {
+      const thread = document.getElementById("sparky-thread");
+      const input = document.getElementById("sparky-input");
+      const sendBtn = document.getElementById("sparky-send");
+      const ENDPOINT = "https://ocbwsdhpccpeovhpnqus.supabase.co/functions/v1/sparky-chat";
+      const PET_CTX = "Barnaby (Dog, 64 lbs, 916 kcal RER), Mochi (Cat, 9.8 lbs, 227 kcal RER), Pip (Axolotl, 60-64F)";
+
+      function appendUserBubble(text) {
+        const div = document.createElement("div");
+        div.className = "self-end max-w-lg rounded-xl rounded-br-sm bg-light-primary-container text-light-on-primary-container px-4 py-3";
+        const p = document.createElement("p");
+        p.className = "font-body text-body-md";
+        p.textContent = text;
+        div.appendChild(p);
+        thread.appendChild(div);
+        div.scrollIntoView({ behavior: "smooth", block: "end" });
+      }
+
+      function appendSparkyBubble(text, meta, escalated) {
+        const div = document.createElement("div");
+        div.className = escalated
+          ? "self-start max-w-xl rounded-xl rounded-bl-sm bg-light-error-container border border-light-error p-4 flex flex-col gap-2"
+          : "self-start max-w-xl rounded-xl rounded-bl-sm bg-light-surface-container-low border border-light-outline-variant p-4 flex flex-col gap-2";
+        const header = document.createElement("span");
+        header.className = escalated ? "font-label text-label-sm text-light-error" : "font-label text-label-sm text-light-tertiary";
+        header.textContent = meta;
+        const body = document.createElement("p");
+        body.className = "font-body text-body-md text-light-on-surface text-pretty whitespace-pre-line";
+        body.textContent = text;
+        div.append(header, body);
+        thread.appendChild(div);
+        div.scrollIntoView({ behavior: "smooth", block: "end" });
+        return div;
+      }
+
+      async function sendMessage() {
+        const text = input.value.trim();
+        if (!text) return;
+        input.value = "";
+        sendBtn.disabled = true;
+        appendUserBubble(text);
+        const loading = appendSparkyBubble("Checking WSAVA, ASPCA 2025 & ARAV guides...", "Sparky · Thinking", false);
+        try {
+          const res = await fetch(ENDPOINT, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message: text, petContext: PET_CTX }),
+          });
+          const data = await res.json();
+          loading.remove();
+          const label = data.escalated
+            ? "Sparky · URGENT ER ESCALATION (ASPCA 888-426-4435)"
+            : `Sparky · Live RAG (${data.latencyMs ?? 0}ms)`;
+          appendSparkyBubble(data.reply || "Unable to load response.", label, !!data.escalated);
+        } catch {
+          loading.remove();
+          appendSparkyBubble("Offline fallback: For poisonings call ASPCA (888) 426-4435; keep treats <10% of daily WSAVA RER.", "Sparky · Offline Safety", false);
+        } finally {
+          sendBtn.disabled = false;
+        }
+      }
+
+      sendBtn.addEventListener("click", sendMessage);
+      input.addEventListener("keydown", (e) => { if (e.key === "Enter") sendMessage(); });
+    })();
+  </script>
 </body>
 </html>
