@@ -52,7 +52,7 @@ Deno.serve(async (req) => {
         .from("nutrition_guides")
         .select("id, species, topic, safety_level, summary, source_credit")
         .order("species", { ascending: true })
-        .limit(20);
+        .limit(60);
       if (error) throw error;
       return new Response(JSON.stringify({ ok: true, guides: data ?? [] }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
