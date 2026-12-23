@@ -85,6 +85,17 @@
       </header>
 
       <main class="p-8 max-w-6xl w-full mx-auto flex flex-col gap-6">
+        <!-- Live Approval Queue -->
+        <section aria-label="Pending approvals" class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-5 flex flex-col gap-3 shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Actions Needing Your Approval</h2>
+            <span id="desktopApprovalsBadge" class="rounded-full bg-light-surface-container px-3 py-0.5 font-label text-label-sm text-light-on-surface-variant">Checking...</span>
+          </div>
+          <div id="desktopApprovalsList" class="flex flex-col gap-2 font-body text-body-md text-light-on-surface-variant">
+            <span>Scanning autonomous brain...</span>
+          </div>
+        </section>
+
         <!-- 8 Autonomous Agent Cards -->
         <section aria-label="Autonomous agents" class="grid grid-cols-2 gap-5 items-stretch">
           <!-- Agent 1: Mistake Search & Correction -->
@@ -332,28 +343,64 @@
   </div>
   <script>
     (() => {
+      const BRAIN = "https://ocbwsdhpccpeovhpnqus.supabase.co/functions/v1/autonomous-brain";
       const btn = document.getElementById("run-all-checks-btn");
       const label = document.getElementById("run-all-checks-label");
-      if (!btn || !label) return;
-      btn.addEventListener("click", async () => {
-        btn.disabled = true;
-        label.textContent = "Running 8 Agents...";
+      const list = document.getElementById("desktopApprovalsList");
+      const badge = document.getElementById("desktopApprovalsBadge");
+
+      async function runBrain(trigger) {
+        if (btn) btn.disabled = true;
+        if (label) label.textContent = "Running 8 Agents...";
         try {
-          const res = await fetch("https://ocbwsdhpccpeovhpnqus.supabase.co/functions/v1/autonomous-brain", {
+          const res = await fetch(BRAIN, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ trigger: "console_manual_run" }),
+            body: JSON.stringify({ trigger }),
           });
           const data = await res.json();
           const connected = Object.values(data.integrations || {}).filter((i) => i.status === "connected").length;
-          label.textContent = data.ok ? `All Clear · ${connected}/9 Live` : "Check Failed";
+          if (label) label.textContent = data.ok ? `All Clear · ${connected}/9 Live` : "Check Failed";
+          const pending = (data.actions || []).filter((a) => a.status === "pending_approval");
+          if (badge) badge.textContent = `${pending.length} Pending`;
+          if (list) {
+            list.innerHTML = "";
+            if (pending.length === 0) {
+              list.innerHTML = '<span class="text-success font-label text-label-sm">No pending approvals · All autonomous checks clean.</span>';
+            } else {
+              pending.forEach((a) => {
+                const row = document.createElement("div");
+                row.className = "rounded-lg bg-light-surface-container-low p-3.5 flex items-center justify-between gap-4";
+                row.innerHTML = `<div class="min-w-0"><p class="font-title text-title-md text-light-on-surface">${a.agent}: ${a.title}</p><p class="font-body text-body-md text-light-on-surface-variant">${a.detail}</p></div>`;
+                const appBtn = document.createElement("button");
+                appBtn.type = "button";
+                appBtn.className = "shrink-0 rounded-full bg-light-primary-container hover:bg-light-primary text-light-on-primary-container px-4 py-1.5 font-label text-label-sm";
+                appBtn.textContent = "Approve";
+                appBtn.addEventListener("click", async () => {
+                  appBtn.disabled = true;
+                  appBtn.textContent = "Approving...";
+                  await fetch(BRAIN, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ approveAction: { actionType: a.actionType, ...(a.payload || {}) } }),
+                  });
+                  appBtn.textContent = "Approved";
+                });
+                row.appendChild(appBtn);
+                list.appendChild(row);
+              });
+            }
+          }
         } catch (err) {
           if (window.Sentry) window.Sentry.captureException(err);
-          label.textContent = "Retry Checks";
+          if (label) label.textContent = "Retry Checks";
         } finally {
-          btn.disabled = false;
+          if (btn) btn.disabled = false;
         }
-      });
+      }
+
+      if (btn) btn.addEventListener("click", () => runBrain("console_manual_run"));
+      runBrain("console_initial_load");
     })();
   </script>
 </body>
