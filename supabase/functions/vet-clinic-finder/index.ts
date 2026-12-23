@@ -24,103 +24,109 @@ Deno.serve(async (req) => {
     return new Response("ok", { headers: corsHeaders });
   }
 
-  const supabase = createClient(
-    Deno.env.get("SUPABASE_URL")!,
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
-  );
-
-  const body = await req.json();
-  let lat = typeof body.lat === "number" ? body.lat : null;
-  let lon = typeof body.lon === "number" ? body.lon : null;
-  const query = typeof body.query === "string" ? body.query.trim() : "";
-  const radiusMeters = Math.min(Number(body.radiusMeters ?? 16000), 40000);
-
-  // Geocode city / ZIP via OpenStreetMap Nominatim if lat/lon not provided
-  if ((lat === null || lon === null) && query) {
-    const nomRes = await fetch(
-      `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`,
-      { headers: { "User-Agent": "PetKindApp/1.0 (petkind.local)" }, signal: AbortSignal.timeout(4500) }
+  try {
+    const supabase = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
-    if (nomRes.ok) {
-      const nomJson = await nomRes.json();
-      if (nomJson?.[0]) {
-        lat = parseFloat(nomJson[0].lat);
-        lon = parseFloat(nomJson[0].lon);
+
+    const body = await req.json();
+    let lat = typeof body.lat === "number" ? body.lat : null;
+    let lon = typeof body.lon === "number" ? body.lon : null;
+    const query = typeof body.query === "string" ? body.query.trim() : "";
+    const radiusMeters = Math.min(Number(body.radiusMeters ?? 16000), 40000);
+
+    // Geocode city / ZIP via OpenStreetMap Nominatim if lat/lon not provided
+    if ((lat === null || lon === null) && query) {
+      const nomRes = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`,
+        { headers: { "User-Agent": "PetKindApp/1.0 (petkind.local)" }, signal: AbortSignal.timeout(4500) }
+      );
+      if (nomRes.ok) {
+        const nomJson = await nomRes.json();
+        if (nomJson?.[0]) {
+          lat = parseFloat(nomJson[0].lat);
+          lon = parseFloat(nomJson[0].lon);
+        }
       }
     }
-  }
 
-  if (lat === null || lon === null) {
-    return new Response(JSON.stringify({ error: "Provide lat/lon or a city/ZIP query." }), {
-      status: 400,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-  }
-
-  const overpassQuery = `[out:json][timeout:10];(node["amenity"="veterinary"](around:${radiusMeters},${lat},${lon});way["amenity"="veterinary"](around:${radiusMeters},${lat},${lon}););out center 12;`;
-
-  let ovRes: Response | null = null;
-  for (const base of [
-    "https://overpass-api.de/api/interpreter",
-    "https://overpass.kumi.systems/api/interpreter",
-  ]) {
-    try {
-      const candidate = await fetch(`${base}?data=${encodeURIComponent(overpassQuery)}`, {
-        headers: { "User-Agent": "PetKindApp/1.0" },
-        signal: AbortSignal.timeout(8000),
+    if (lat === null || lon === null) {
+      return new Response(JSON.stringify({ error: "Provide lat/lon or a city/ZIP query." }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
-      if (candidate.ok) {
-        ovRes = candidate;
-        break;
-      }
-      ovRes = candidate;
-    } catch {
-      // Try next Overpass mirror
     }
-  }
 
-  if (!ovRes || !ovRes.ok) {
-    return new Response(JSON.stringify({ error: `Overpass API returned ${ovRes?.status ?? "timeout"}` }), {
-      status: 502,
+    const overpassQuery = `[out:json][timeout:10];(node["amenity"="veterinary"](around:${radiusMeters},${lat},${lon});way["amenity"="veterinary"](around:${radiusMeters},${lat},${lon}););out center 12;`;
+
+    let ovJson: Record<string, unknown> | null = null;
+    for (const base of [
+      "https://overpass-api.de/api/interpreter",
+      "https://overpass.kumi.systems/api/interpreter",
+      "https://overpass.private.coffee/api/interpreter",
+    ]) {
+      try {
+        const candidate = await fetch(`${base}?data=${encodeURIComponent(overpassQuery)}`, {
+          headers: { "User-Agent": "PetKindApp/1.0", Accept: "application/json" },
+          signal: AbortSignal.timeout(8000),
+        });
+        const text = await candidate.text();
+        if (candidate.ok && text.trim().startsWith("{")) {
+          ovJson = JSON.parse(text);
+          break;
+        }
+      } catch {
+        // Try next Overpass mirror
+      }
+    }
+
+    if (!ovJson) {
+      return new Response(JSON.stringify({ error: "All Overpass mirrors busy; please retry." }), {
+        status: 502,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const clinics = (ovJson.elements ?? [])
+      .map((el: Record<string, unknown>) => {
+        const tags = (el.tags ?? {}) as Record<string, string>;
+        const center = (el.center ?? {}) as { lat?: number; lon?: number };
+        const cLat = (el.lat as number | undefined) ?? center.lat;
+        const cLon = (el.lon as number | undefined) ?? center.lon;
+        if (!cLat || !cLon) return null;
+        const hours = tags.opening_hours ?? "Call to confirm hours";
+        const is247 = hours.includes("24/7") || (tags.emergency ?? "").toLowerCase() === "yes";
+        return {
+          name: tags.name ?? "Veterinary Clinic",
+          phone: tags.phone ?? tags["contact:phone"] ?? null,
+          hours,
+          is247,
+          address: [tags["addr:housenumber"], tags["addr:street"], tags["addr:city"]].filter(Boolean).join(" ") || "See map",
+          distanceMiles: haversineMiles(lat!, lon!, cLat, cLon),
+          lat: cLat,
+          lon: cLon,
+        };
+      })
+      .filter(Boolean)
+      .sort((a: { is247: boolean; distanceMiles: number }, b: { is247: boolean; distanceMiles: number }) =>
+        a.is247 !== b.is247 ? (a.is247 ? -1 : 1) : a.distanceMiles - b.distanceMiles
+      )
+      .slice(0, 6);
+
+    await supabase.from("agent_audit_logs").insert({
+      agent_name: "vet-clinic-finder",
+      status: "ok",
+      summary: `OpenStreetMap Overpass found ${clinics.length} vet clinics near (${lat.toFixed(3)}, ${lon.toFixed(3)}).`,
+    });
+
+    return new Response(
+      JSON.stringify({ source: "OpenStreetMap Overpass", lat, lon, clinics }),
+      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  } catch (err) {
+    return new Response(JSON.stringify({ error: String(err) }), {
+      status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
-
-  const ovJson = await ovRes.json();
-  const clinics = (ovJson.elements ?? [])
-    .map((el: Record<string, unknown>) => {
-      const tags = (el.tags ?? {}) as Record<string, string>;
-      const center = (el.center ?? {}) as { lat?: number; lon?: number };
-      const cLat = (el.lat as number | undefined) ?? center.lat;
-      const cLon = (el.lon as number | undefined) ?? center.lon;
-      if (!cLat || !cLon) return null;
-      const hours = tags.opening_hours ?? "Call to confirm hours";
-      const is247 = hours.includes("24/7") || (tags.emergency ?? "").toLowerCase() === "yes";
-      return {
-        name: tags.name ?? "Veterinary Clinic",
-        phone: tags.phone ?? tags["contact:phone"] ?? null,
-        hours,
-        is247,
-        address: [tags["addr:housenumber"], tags["addr:street"], tags["addr:city"]].filter(Boolean).join(" ") || "See map",
-        distanceMiles: haversineMiles(lat!, lon!, cLat, cLon),
-        lat: cLat,
-        lon: cLon,
-      };
-    })
-    .filter(Boolean)
-    .sort((a: { is247: boolean; distanceMiles: number }, b: { is247: boolean; distanceMiles: number }) =>
-      a.is247 !== b.is247 ? (a.is247 ? -1 : 1) : a.distanceMiles - b.distanceMiles
-    )
-    .slice(0, 6);
-
-  await supabase.from("agent_audit_logs").insert({
-    agent_name: "vet-clinic-finder",
-    status: "ok",
-    summary: `OpenStreetMap Overpass found ${clinics.length} vet clinics near (${lat.toFixed(3)}, ${lon.toFixed(3)}).`,
-  });
-
-  return new Response(
-    JSON.stringify({ source: "OpenStreetMap Overpass", lat, lon, clinics }),
-    { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-  );
 });
