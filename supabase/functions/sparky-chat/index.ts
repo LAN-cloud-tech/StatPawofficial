@@ -54,8 +54,8 @@ Deno.serve(async (req) => {
   const escalated = RED_FLAG_TERMS.some((term) => lower.includes(term));
 
   const [{ data: chunks }, { data: guides }] = await Promise.all([
-    supabase.from("sparky_knowledge_chunks").select("content, source_label").limit(30),
-    supabase.from("nutrition_guides").select("species, topic, safety_level, summary, source_credit").limit(30),
+    supabase.from("sparky_knowledge_chunks").select("content, source_label").limit(60),
+    supabase.from("nutrition_guides").select("species, topic, safety_level, summary, source_credit").limit(60),
   ]);
 
   const ragContext = [
