@@ -35,6 +35,55 @@ Deno.serve(async (req) => {
       return created.user.id;
     }
 
+    if (action === "list-pets") {
+      const { data, error } = await supabase
+        .from("pets")
+        .select("id, name, species, breed_or_morph, weight_lbs, habitat_notes, diet_notes")
+        .order("created_at", { ascending: false })
+        .limit(12);
+      if (error) throw error;
+      return new Response(JSON.stringify({ ok: true, pets: data ?? [] }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "send-magic-link") {
+      const email = String(body.email ?? "").trim().toLowerCase();
+      if (!email || !email.includes("@")) {
+        return new Response(JSON.stringify({ error: "Valid email is required" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const { data: linkData, error: linkErr } = await supabase.auth.admin.generateLink({
+        type: "magiclink",
+        email,
+      });
+      if (linkErr) throw linkErr;
+      const magicLink = linkData?.properties?.action_link ?? null;
+      const userId = linkData?.user?.id ?? null;
+
+      const resendKey = Deno.env.get("RESEND_API_KEY");
+      let emailSent = false;
+      if (resendKey && magicLink) {
+        const mailRes = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            from: "PetKind <onboarding@resend.dev>",
+            to: [email],
+            subject: "Your PetKind Cross-Device Sign-In Link",
+            html: `<p>Tap to sync your PetKind Plus unlock, pets, and vet reminders across devices:</p><p><a href="${magicLink}">Sign in to PetKind</a></p>`,
+          }),
+        });
+        emailSent = mailRes.ok;
+      }
+
+      return new Response(JSON.stringify({ ok: true, user_id: userId, emailSent }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     if (action === "list-reminders") {
       const { data, error } = await supabase
         .from("vet_reminders")
