@@ -9,6 +9,16 @@
   <link href="https://fonts.googleapis.com/css2?family=Alatsi&family=Instrument+Sans:wght@400;500;600;700&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
   <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+  <script src="https://js.sentry-cdn.com/9cbd63444adb7f312647ff89c25cd2f2.min.js" crossorigin="anonymous"></script>
+  <script>
+    if (window.Sentry && typeof window.Sentry.onLoad === "function") {
+      window.Sentry.onLoad(function () {
+        window.Sentry.init({
+          dsn: "https://9cbd63444adb7f312647ff89c25cd2f2@o4512651772624896.ingest.us.sentry.io/4512652004425728",
+        });
+      });
+    }
+  </script>
 </head>
 <body class="bg-light-surface text-light-on-surface font-body">
   <div class="max-w-md mx-auto min-h-screen flex flex-col bg-light-surface pb-24">
