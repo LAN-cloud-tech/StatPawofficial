@@ -54,8 +54,8 @@ Deno.serve(async (req) => {
   const escalated = RED_FLAG_TERMS.some((term) => lower.includes(term));
 
   const [{ data: chunks }, { data: guides }] = await Promise.all([
-    supabase.from("sparky_knowledge_chunks").select("content, source_label").limit(6),
-    supabase.from("nutrition_guides").select("species, topic, safety_level, summary, source_credit").limit(10),
+    supabase.from("sparky_knowledge_chunks").select("content, source_label").limit(30),
+    supabase.from("nutrition_guides").select("species, topic, safety_level, summary, source_credit").limit(30),
   ]);
 
   const ragContext = [
@@ -80,14 +80,14 @@ Deno.serve(async (req) => {
       .filter(Boolean)
       .join("\n\n");
 
-    for (const model of ["gemini-2.5-flash-lite", "gemini-flash-latest"]) {
+    for (const model of ["gemini-2.5-flash-lite", "gemini-2.0-flash", "gemini-flash-latest"]) {
       try {
         const gemRes = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`,
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            signal: AbortSignal.timeout(4500),
+            signal: AbortSignal.timeout(6500),
             body: JSON.stringify({
               contents: [{ parts: [{ text: prompt }] }],
               generationConfig: { temperature: 0.3, maxOutputTokens: 320 },
@@ -107,9 +107,23 @@ Deno.serve(async (req) => {
   }
 
   if (!replyText) {
-    replyText = escalated
-      ? "Potential emergency or toxin exposure detected. Please contact a 24/7 emergency vet or ASPCA Animal Poison Control at (888) 426-4435 immediately—do not induce vomiting unless directed by a veterinarian."
-      : "Based on WSAVA, AAHA/AVMA, and ASPCA 2025 guidelines, keep treats under 10% of daily RER calories and check species-specific safety before introducing new foods or habitat items.";
+    if (escalated) {
+      replyText = "Potential emergency or toxin exposure detected. Please contact a 24/7 emergency vet or ASPCA Animal Poison Control at (888) 426-4435 immediately—do not induce vomiting unless directed by a veterinarian.";
+    } else {
+      const q = `${userText} ${petContext ?? ""}`.toLowerCase();
+      const matchedGuides = (guides ?? []).filter((g) => q.includes(g.species.replace(/_/g, " ").toLowerCase()) || q.includes(g.species.toLowerCase()));
+      const matchedChunks = (chunks ?? []).filter((c) => c.source_label && q.split(/\W+/).some((w) => w.length > 3 && c.content.toLowerCase().includes(w)));
+      if (matchedGuides.length > 0) {
+        replyText = matchedGuides
+          .slice(0, 2)
+          .map((g) => `${g.topic}: ${g.summary} (Source: ${g.source_credit})`)
+          .join(" ");
+      } else if (matchedChunks.length > 0) {
+        replyText = `${matchedChunks[0].content} (Source: ${matchedChunks[0].source_label})`;
+      } else {
+        replyText = "Based on WSAVA, AAHA/AVMA, and ASPCA 2025 guidelines, keep treats under 10% of daily RER calories and check species-specific safety before introducing new foods or habitat items.";
+      }
+    }
   }
 
   const latencyMs = Date.now() - startedAt;
