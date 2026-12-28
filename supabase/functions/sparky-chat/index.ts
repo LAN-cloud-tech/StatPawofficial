@@ -100,7 +100,7 @@ Deno.serve(async (req) => {
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            signal: AbortSignal.timeout(7500),
+            signal: AbortSignal.timeout(imageBase64 ? 12000 : 7500),
             body: JSON.stringify({
               contents: [{ parts }],
               generationConfig: { temperature: 0.3, maxOutputTokens: 320 },
