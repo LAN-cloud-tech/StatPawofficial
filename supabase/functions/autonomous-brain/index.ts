@@ -505,7 +505,7 @@ Deno.serve(async (req) => {
       try {
         const logSummary = (recentLogs ?? []).slice(0, 8).map((l) => `[${l.agent_name}:${l.status}] ${l.summary}`).join("\n");
         const gemRes = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${geminiKey}`,
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${geminiKey}`,
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -534,7 +534,7 @@ Deno.serve(async (req) => {
                   action_type: String(item.action_type ?? "ui_fluidity_improvement"),
                   title,
                   detail: String(item.detail ?? "Scouted by Agent 9 via Gemini log analysis."),
-                  payload: { scoutedBy: "gemini-2.5-flash-lite" },
+                  payload: { scoutedBy: "gemini-3-flash-preview" },
                 });
               }
             }
@@ -602,7 +602,7 @@ Deno.serve(async (req) => {
 
   const integrations = {
     supabase: { status: "connected", project: "ocbwsdhpccpeovhpnqus" },
-    googleAiStudio: { status: geminiKey ? "connected" : "unconfigured", models: ["gemini-embedding-001", "gemini-2.5-flash-lite"] },
+    googleAiStudio: { status: geminiKey ? "connected" : "unconfigured", models: ["gemini-embedding-001", "gemini-3-flash-preview"] },
     stripe: { status: stripeConfigured ? "connected" : "unconfigured", plusEntitlementsCount: plusCount ?? 0 },
     oneSignal: { status: oneSignalStatus, appName: oneSignalAppName },
     openStreetMapOverpass: { status: "connected", endpoint: "vet-clinic-finder" },
