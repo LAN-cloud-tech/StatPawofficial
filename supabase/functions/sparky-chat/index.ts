@@ -110,6 +110,7 @@ Deno.serve(async (req) => {
   ].join("\n");
 
   let replyText = "";
+  let modelUsed = "";
   const modelErrors: string[] = [];
 
   if (geminiKey) {
@@ -129,20 +130,22 @@ Deno.serve(async (req) => {
 
     const parts: Array<Record<string, unknown>> = [{ text: prompt }];
     if (imageBase64) {
-      parts.push({ inlineData: { mimeType: imageMimeType || "image/jpeg", data: imageBase64 } });
+      const mimeMatch = imageBase64.match(/^data:([^;]+);base64,/);
+      const cleanBase64 = imageBase64.replace(/^data:[^;]+;base64,/, "");
+      parts.push({ inlineData: { mimeType: imageMimeType || mimeMatch?.[1] || "image/jpeg", data: cleanBase64 } });
     }
 
-    for (const model of ["gemini-2.5-flash-lite", "gemini-2.0-flash", "gemini-flash-latest"]) {
+    for (const model of ["gemini-3-flash-preview", "gemini-flash-latest"]) {
       try {
         const gemRes = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`,
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            signal: AbortSignal.timeout(imageBase64 ? 13000 : 9500),
+            signal: AbortSignal.timeout(imageBase64 ? 18000 : 12000),
             body: JSON.stringify({
               contents: [{ parts }],
-              generationConfig: { temperature: 0.3, maxOutputTokens: 320 },
+              generationConfig: { temperature: 0.3, maxOutputTokens: 900 },
             }),
           }
         );
@@ -150,7 +153,10 @@ Deno.serve(async (req) => {
         if (gemRes.ok) {
           const gemJson = await gemRes.json();
           replyText = gemJson?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
-          if (replyText) break;
+          if (replyText) {
+            modelUsed = model;
+            break;
+          }
           modelErrors.push(`${model}:empty_response`);
         } else {
           const errBody = await gemRes.text().catch(() => "");
@@ -221,6 +227,8 @@ Deno.serve(async (req) => {
       escalated,
       citedSources: ["WSAVA", "ASPCA 2025", "AAHA/AVMA", "ARAV/AAV/AEMV"],
       latencyMs,
+      modelUsed: modelUsed || "rag-fallback",
+      ...(modelErrors.length > 0 ? { modelErrors } : {}),
     }),
     { headers: { ...corsHeaders, "Content-Type": "application/json" } }
   );
