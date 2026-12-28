@@ -99,8 +99,8 @@ Deno.serve(async (req) => {
   const [chunksRes, { data: guides }] = await Promise.all([
     vectorChunks
       ? Promise.resolve({ data: vectorChunks })
-      : supabase.from("sparky_knowledge_chunks").select("content, source_label").limit(15),
-    supabase.from("nutrition_guides").select("species, topic, safety_level, summary, source_credit").limit(20),
+      : supabase.from("sparky_knowledge_chunks").select("content, source_label").limit(20),
+    supabase.from("nutrition_guides").select("species, topic, safety_level, summary, source_credit").limit(50),
   ]);
   const chunks = chunksRes.data;
 
@@ -139,7 +139,7 @@ Deno.serve(async (req) => {
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            signal: AbortSignal.timeout(imageBase64 ? 12000 : 7500),
+            signal: AbortSignal.timeout(imageBase64 ? 13000 : 9500),
             body: JSON.stringify({
               contents: [{ parts }],
               generationConfig: { temperature: 0.3, maxOutputTokens: 320 },
@@ -174,16 +174,20 @@ Deno.serve(async (req) => {
     if (escalated) {
       replyText = "Potential emergency or toxin exposure detected. Please contact a 24/7 emergency vet or ASPCA Animal Poison Control at (888) 426-4435 immediately—do not induce vomiting unless directed by a veterinarian.";
     } else {
-      const q = `${userText} ${petContext ?? ""}`.toLowerCase();
-      const matchedGuides = (guides ?? []).filter((g) => q.includes(g.species.replace(/_/g, " ").toLowerCase()) || q.includes(g.species.toLowerCase()));
-      const matchedChunks = (chunks ?? []).filter((c) => c.source_label && q.split(/\W+/).some((w) => w.length > 3 && c.content.toLowerCase().includes(w)));
+      const uq = userText.toLowerCase();
+      const words = uq.split(/\W+/).filter((w) => w.length > 3);
+      const matchedGuides = (guides ?? []).filter((g) => uq.includes(g.species.replace(/_/g, " ").toLowerCase()) || uq.includes(g.species.toLowerCase()));
+      const scoredChunks = (chunks ?? [])
+        .map((c) => ({ c, score: words.filter((w) => c.content.toLowerCase().includes(w)).length }))
+        .filter((x) => x.score > 0)
+        .sort((a, b) => b.score - a.score);
       if (matchedGuides.length > 0) {
         replyText = matchedGuides
           .slice(0, 2)
           .map((g) => `${g.topic}: ${g.summary} (Source: ${g.source_credit})`)
           .join(" ");
-      } else if (matchedChunks.length > 0) {
-        replyText = `${matchedChunks[0].content} (Source: ${matchedChunks[0].source_label})`;
+      } else if (scoredChunks.length > 0) {
+        replyText = `${scoredChunks[0].c.content} (Source: ${scoredChunks[0].c.source_label})`;
       } else {
         replyText = "Based on WSAVA, AAHA/AVMA, and ASPCA 2025 guidelines, keep treats under 10% of daily RER calories and check species-specific safety before introducing new foods or habitat items.";
       }
