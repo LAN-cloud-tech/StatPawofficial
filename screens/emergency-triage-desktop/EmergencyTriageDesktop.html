@@ -247,6 +247,35 @@
         fetchOverpassClinics({ query: locInput.value.trim() });
       }
     });
+
+    const triageAdvice = {
+      'Breathing trouble': 'IMMEDIATE ER: Open-mouth breathing, blue/pale gums, or tail-bobbing (birds) is life-threatening. Keep pet calm, cool, and transport to the nearest 24/7 ER immediately.',
+      'Ate toxic food': 'POISON EMERGENCY: Call ASPCA Animal Poison Control at (888) 426-4435 now. Bring packaging/plant sample. Do NOT induce vomiting unless directed by a vet.',
+      'Repeated vomiting': 'URGENT CARE: 3+ episodes, blood, or inability to keep water down (or 12h+ GI stasis in rabbits/guinea pigs) needs same-day veterinary fluids and exam.',
+      'Injury or bleeding': 'TRAUMA ER: Apply gentle direct pressure with clean gauze. Immobilize suspected fractures or spinal injuries and head to a 24/7 veterinary hospital.',
+    };
+    const triageSection = document.querySelector('.col-span-5 section');
+    const triageButtons = triageSection?.querySelectorAll('.grid button') || [];
+    triageButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        triageButtons.forEach((b) => {
+          b.className = b === btn
+            ? 'text-left rounded-lg bg-light-error-container text-light-on-error-container p-3 font-label text-label-sm'
+            : 'text-left rounded-lg bg-light-surface-container-low hover:bg-light-surface-container text-light-on-surface p-3 font-label text-label-sm';
+        });
+        const key = (btn.textContent || '').trim();
+        let box = document.getElementById('desktopTriageGuidanceBox');
+        if (!box && triageSection) {
+          box = document.createElement('div');
+          box.id = 'desktopTriageGuidanceBox';
+          box.className = 'rounded-lg bg-light-error-container/60 border border-light-error/30 p-3 flex flex-col gap-2';
+          triageSection.appendChild(box);
+        }
+        if (box) {
+          box.innerHTML = `<p class="font-body text-body-md text-light-on-surface">${triageAdvice[key] || triageAdvice['Breathing trouble']}</p><a href="../ask-sparky-desktop/AskSparkyDesktop.html" class="self-start font-label text-label-sm text-light-error underline">Ask SparkyAI ER Triage &rarr;</a>`;
+        }
+      });
+    });
   </script>
 </body>
 </html>
