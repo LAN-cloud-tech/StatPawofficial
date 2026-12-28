@@ -143,7 +143,7 @@
             <h2 id="exotic-guides-heading" class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Species &amp; Breed Guides</h2>
             <p class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Tap any animal to view care details</p>
           </div>
-          <span class="rounded-full bg-premium text-on-premium px-2.5 py-0.5 font-label text-label-sm shrink-0" data-design-text-token="label-sm">23 Verified</span>
+          <span class="rounded-full bg-premium text-on-premium px-2.5 py-0.5 font-label text-label-sm shrink-0" data-design-text-token="label-sm">31 Verified</span>
         </div>
 
         <div id="guideFilterBar" class="flex items-center gap-2 overflow-x-auto pb-1">
@@ -152,6 +152,7 @@
           <button type="button" data-filter="cat:reptile" class="guide-filter-btn shrink-0 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant px-3.5 py-1 font-label text-label-sm">Reptiles &amp; Amphibians</button>
           <button type="button" data-filter="cat:mammal" class="guide-filter-btn shrink-0 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant px-3.5 py-1 font-label text-label-sm">Small Mammals</button>
           <button type="button" data-filter="cat:bird-aquatic" class="guide-filter-btn shrink-0 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant px-3.5 py-1 font-label text-label-sm">Birds &amp; Aquatic</button>
+          <button type="button" data-filter="cat:invertebrate" class="guide-filter-btn shrink-0 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant px-3.5 py-1 font-label text-label-sm">Invertebrates</button>
         </div>
 
         <div id="guidesContainer" class="flex flex-col gap-2.5">
@@ -229,7 +230,7 @@
         </div>
 
         <button id="toggleAllGuidesBtn" type="button" class="w-full rounded-full bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant py-2.5 font-label text-label-lg text-light-primary transition-colors">
-          Show all 23 species &amp; breeds
+          Show all 31 species &amp; breeds
         </button>
       </section>
 
@@ -308,7 +309,8 @@
 
       const categoryOf = (sp) => {
         if (/dog|retriever|bulldog|shepherd|cat|coon|siamese/.test(sp)) return "dogs-cats";
-        if (/dragon|gecko|axolotl|python|snake|tortoise|turtle/.test(sp)) return "reptile";
+        if (/hermit|tarantula|spider/.test(sp)) return "invertebrate";
+        if (/dragon|gecko|axolotl|python|snake|tortoise|turtle|frog|skink/.test(sp)) return "reptile";
         if (/cockatiel|parrot|macaw|fish|betta/.test(sp)) return "bird-aquatic";
         return "mammal";
       };
