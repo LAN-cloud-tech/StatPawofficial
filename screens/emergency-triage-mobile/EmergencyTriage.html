@@ -228,6 +228,59 @@
         fetchOverpassClinics({ query: locInput.value.trim() });
       }
     });
+
+    // Wire clinic filter pills (All Nearby / 24/7 Hospitals / Exotic Vets)
+    const filterPills = document.querySelectorAll('section button.shrink-0.rounded-full');
+    filterPills.forEach((pill) => {
+      pill.addEventListener('click', () => {
+        filterPills.forEach((p) => {
+          p.className = p === pill
+            ? 'shrink-0 rounded-full bg-light-primary-container text-light-on-primary-container px-3 py-1 font-label text-label-sm'
+            : 'shrink-0 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant px-3 py-1 font-label text-label-sm';
+        });
+        const mode = (pill.textContent || '').toLowerCase();
+        clinicList?.querySelectorAll('article').forEach((card) => {
+          const txt = (card.textContent || '').toLowerCase();
+          if (mode.includes('24/7')) {
+            card.hidden = !(txt.includes('24h') || txt.includes('24/7'));
+          } else if (mode.includes('exotic')) {
+            card.hidden = !(txt.includes('exotic') || txt.includes('avian') || txt.includes('reptile'));
+          } else {
+            card.hidden = false;
+          }
+        });
+      });
+    });
+
+    // Wire Symptom Triage buttons
+    const triageAdvice = {
+      'Breathing trouble': 'IMMEDIATE ER: Open-mouth breathing, blue/pale gums, or tail-bobbing (birds) is life-threatening. Keep pet calm, cool, and transport to the nearest 24/7 ER immediately.',
+      'Ate toxic food': 'POISON EMERGENCY: Call ASPCA Animal Poison Control at (888) 426-4435 now. Bring packaging/plant sample. Do NOT induce vomiting unless directed by a vet.',
+      'Repeated vomiting': 'URGENT CARE: 3+ episodes, blood, or inability to keep water down (or 12h+ GI stasis in rabbits/guinea pigs) needs same-day veterinary fluids and exam.',
+      'Injury or bleeding': 'TRAUMA ER: Apply gentle direct pressure with clean gauze. Immobilize suspected fractures or spinal injuries and head to a 24/7 veterinary hospital.',
+    };
+    const triageSection = document.querySelector('section[aria-labelledby="triage-heading"]');
+    const triageButtons = triageSection?.querySelectorAll('.grid button') || [];
+    triageButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        triageButtons.forEach((b) => {
+          b.className = b === btn
+            ? 'text-left rounded-lg bg-light-error-container text-light-on-error-container p-3 font-label text-label-sm'
+            : 'text-left rounded-lg bg-light-surface-container-low hover:bg-light-surface-container text-light-on-surface p-3 font-label text-label-sm';
+        });
+        const key = (btn.textContent || '').trim();
+        let box = document.getElementById('triageGuidanceBox');
+        if (!box && triageSection) {
+          box = document.createElement('div');
+          box.id = 'triageGuidanceBox';
+          box.className = 'rounded-lg bg-light-error-container/60 border border-light-error/30 p-3 flex flex-col gap-2';
+          triageSection.appendChild(box);
+        }
+        if (box) {
+          box.innerHTML = `<p class="font-body text-body-md text-light-on-surface">${triageAdvice[key] || triageAdvice['Breathing trouble']}</p><a href="../ask-sparky-mobile/AskSparkyAI.html" class="self-start font-label text-label-sm text-light-error underline">Ask SparkyAI ER Triage &rarr;</a>`;
+        }
+      });
+    });
   </script>
 </body>
 </html>
