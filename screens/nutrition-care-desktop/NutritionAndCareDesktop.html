@@ -302,6 +302,12 @@
       const toggleBtn = document.getElementById("desktopToggleAllBtn");
       const searchInput = document.getElementById("desktopCareSearchInput");
       const topTabs = document.querySelectorAll(".desktop-top-tab");
+      try {
+        if (localStorage.getItem("petkind_plus_unlocked") === "1") {
+          const exTab = document.querySelector('.desktop-top-tab[data-tab="exotic"]');
+          if (exTab) exTab.textContent = "Exotic · Unlocked";
+        }
+      } catch {}
       let currentFilter = "all";
       let showAll = false;
 
