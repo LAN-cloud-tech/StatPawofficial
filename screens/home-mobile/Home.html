@@ -27,24 +27,24 @@
         <img src="../../images/petkind_logo.jpg" alt="PetKind logo" class="w-9 h-9 rounded-md object-cover" />
         <div>
           <h1 class="font-headline text-headline-md text-light-on-surface leading-tight" data-design-text-token="headline-md">PetKind</h1>
-          <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Daily Pet Care</span>
+          <span class="font-label text-label-sm text-light-on-surface-variant truncate block" data-design-text-token="label-sm">Daily Pet Care</span>
         </div>
       </div>
 
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2 shrink-0">
         <button
           id="syncAuthBtn"
           type="button"
-          class="rounded-full bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant px-3 py-1.5 font-label text-label-sm text-light-primary transition-colors duration-state-change ease-state-change"
+          class="rounded-full bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant px-3 py-1.5 font-label text-label-sm text-light-primary transition-colors duration-state-change ease-state-change shrink-0"
         >
-          <span id="syncAuthLabel" data-design-text-token="label-sm">Sync</span>
+          <span id="syncAuthLabel" class="truncate block" data-design-text-token="label-sm">Sync</span>
         </button>
         <button
           id="toggleEmptyBtn"
           type="button"
-          class="rounded-full bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant px-3 py-1.5 font-label text-label-sm text-light-on-surface-variant transition-colors duration-state-change ease-state-change"
+          class="rounded-full bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant px-3 py-1.5 font-label text-label-sm text-light-on-surface-variant transition-colors duration-state-change ease-state-change shrink-0"
         >
-          <span data-design-text-token="label-sm">Empty View</span>
+          <span class="truncate block" data-design-text-token="label-sm">Empty View</span>
         </button>
         <button
           data-component-id="button-icon"
@@ -392,6 +392,14 @@
           if (s.includes("parrot") || s.includes("macaw")) return "../../images/species_parrot_macaw_illustration.jpg";
           if (s.includes("dragon")) return "../../images/species_bearded_dragon_illustration.jpg";
           if (s.includes("rabbit")) return "../../images/species_rabbit_lop_illustration.jpg";
+          if (s.includes("hermit")) return "../../images/species_hermit_crab_illustration.jpg";
+          if (s.includes("tarantula")) return "../../images/species_tarantula_illustration.jpg";
+          if (s.includes("jumping") || s.includes("spider")) return "../../images/species_jumping_spider_illustration.jpg";
+          if (s.includes("crested")) return "../../images/species_crested_gecko_illustration.jpg";
+          if (s.includes("pacman") || s.includes("pac-man") || s.includes("frog")) return "../../images/species_pacman_frog_illustration.jpg";
+          if (s.includes("skink")) return "../../images/species_blue_tongued_skink_illustration.jpg";
+          if (s.includes("degu")) return "../../images/species_degu_illustration.jpg";
+          if (s.includes("rat")) return "../../images/species_fancy_rat_illustration.jpg";
           if (s.includes("dog") || s.includes("retriever")) return "../../images/breed_golden_retriever_illustration.jpg";
           if (s.includes("cat")) return "../../images/breed_maine_coon_illustration.jpg";
           return "../../images/petkind_logo.jpg";
@@ -420,7 +428,7 @@
                 </div>
                 <div class="flex flex-col gap-0.5">
                   <h3 class="font-title text-title-md text-light-on-surface">${p.name}</h3>
-                  <p class="font-body text-body-md text-light-on-surface-variant">${p.habitat_notes || p.diet_notes || "Synced profile"}</p>
+                  <p class="font-body text-body-md text-light-on-surface-variant text-balance">${p.habitat_notes || p.diet_notes || "Synced profile"}</p>
                 </div>
               `;
               art.addEventListener("click", () => {
