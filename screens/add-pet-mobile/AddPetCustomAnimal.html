@@ -79,7 +79,10 @@
       <section aria-labelledby="premium-tier-heading" class="flex flex-col gap-3">
         <div class="flex items-center justify-between gap-2">
           <h2 id="premium-tier-heading" class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Exotic &amp; Other Pets</h2>
-          <button id="unlockPlusBtn" type="button" data-component-id="badge-status-premium" data-component-type="badge" data-component-variant="status" class="shrink-0 rounded-full bg-premium hover:opacity-90 text-on-premium px-3 py-1 font-label text-label-sm transition-opacity" data-design-text-token="label-sm">Unlock $5 one-time</button>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="testUnlockPlusBtn" type="button" class="rounded-full bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant text-light-primary px-2.5 py-1 font-label text-label-sm transition-colors" data-design-text-token="label-sm">Test Unlock</button>
+            <button id="unlockPlusBtn" type="button" data-component-id="badge-status-premium" data-component-type="badge" data-component-variant="status" class="shrink-0 rounded-full bg-premium hover:opacity-90 text-on-premium px-3 py-1 font-label text-label-sm transition-opacity" data-design-text-token="label-sm">Unlock $5 one-time</button>
+          </div>
         </div>
 
         <div class="grid grid-cols-2 gap-3 items-stretch">
@@ -384,9 +387,30 @@
         }).catch(() => {});
       }
 
+      const testUnlockBtn = document.getElementById("testUnlockPlusBtn");
+      const applyPlusUnlockedUI = () => {
+        if (unlockBtn) unlockBtn.textContent = "PetKind Plus Unlocked";
+        if (testUnlockBtn) testUnlockBtn.hidden = true;
+        document.querySelectorAll("span").forEach((s) => {
+          if (s.textContent?.trim() === "$5 one-time") s.textContent = "Unlocked";
+        });
+      };
+
+      if (testUnlockBtn) {
+        testUnlockBtn.addEventListener("click", () => {
+          localStorage.setItem("petkind_plus_unlocked", "1");
+          applyPlusUnlockedUI();
+          fetch(STRIPE_ENDPOINT, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "verify-unlock", user_id: userId }),
+          }).catch(() => {});
+        });
+      }
+
       if (unlockBtn) {
         if (localStorage.getItem("petkind_plus_unlocked") === "1") {
-          unlockBtn.textContent = "PetKind Plus Unlocked";
+          applyPlusUnlockedUI();
         }
         unlockBtn.addEventListener("click", async () => {
           if (localStorage.getItem("petkind_plus_unlocked") === "1") return;
