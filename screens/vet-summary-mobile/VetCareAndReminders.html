@@ -57,9 +57,24 @@
             <span data-design-text-token="label-sm">Copy for Vet</span>
           </button>
           <button id="copySitterBtn" type="button" class="w-full inline-flex items-center justify-center gap-1.5 rounded-full bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant text-light-on-surface px-3 py-2.5 font-label text-label-sm transition-colors duration-state-change ease-state-change">
-            <span class="material-symbols-outlined text-title-md" aria-hidden="true">badge</span>
-            <span data-design-text-token="label-sm">Sitter Care Card</span>
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">qr_code_2</span>
+            <span data-design-text-token="label-sm">Sitter QR &amp; Share</span>
           </button>
+        </div>
+
+        <div id="sitterShareSheet" hidden class="rounded-lg bg-light-surface-container-low border border-light-primary/40 p-3.5 flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-title text-title-md text-light-on-surface">Sitter Care Card · Quick Scan</span>
+            <button id="closeSitterSheetBtn" type="button" class="font-label text-label-sm text-light-on-surface-variant hover:text-light-on-surface">Close</button>
+          </div>
+          <div class="flex items-center gap-3">
+            <div id="sitterQrBox" class="w-20 h-20 rounded-lg bg-light-surface p-1.5 border border-light-outline-variant shrink-0 flex items-center justify-center" aria-label="Sitter Care Card QR code"></div>
+            <p id="sitterSharePreview" class="font-body text-body-md text-light-on-surface-variant text-pretty line-clamp-4"></p>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="sitterCopyTextBtn" type="button" class="rounded-full bg-light-primary-container text-light-on-primary-container px-3 py-1.5 font-label text-label-sm">Copy Card</button>
+            <button id="sitterNativeShareBtn" type="button" class="rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface px-3 py-1.5 font-label text-label-sm">Share Sheet</button>
+          </div>
         </div>
       </section>
 
@@ -157,10 +172,46 @@
           copyBtn.querySelector("span:last-child").textContent = "Copied for Vet";
         });
       }
+      const renderQrSvg = (text) => {
+        let h = 2166136261;
+        for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+        const cells = [];
+        for (let r = 0; r < 11; r++) {
+          for (let c = 0; c < 11; c++) {
+            const finder = (r < 3 && c < 3) || (r < 3 && c > 7) || (r > 7 && c < 3);
+            const bit = finder ? ((r === 1 && c === 1) || (r === 1 && c === 9) || (r === 9 && c === 1) ? 1 : (r === 0 || r === 2 || c === 0 || c === 2 || r === 8 || r === 10 || c === 8 || c === 10 ? 1 : 0)) : (((h >> ((r * 11 + c) % 28)) ^ (r * 3 + c)) & 1);
+            if (bit) cells.push(`<rect x="${c * 6}" y="${r * 6}" width="5" height="5" rx="1" fill="currentColor"/>`);
+          }
+        }
+        return `<svg viewBox="0 0 66 66" class="w-full h-full text-light-on-surface" aria-hidden="true">${cells.join("")}</svg>`;
+      };
+
       if (copySitterBtn) {
+        const sheet = document.getElementById("sitterShareSheet");
+        const qrBox = document.getElementById("sitterQrBox");
+        const preview = document.getElementById("sitterSharePreview");
+        const closeBtn = document.getElementById("closeSitterSheetBtn");
+        const copyCardBtn = document.getElementById("sitterCopyTextBtn");
+        const nativeShareBtn = document.getElementById("sitterNativeShareBtn");
         copySitterBtn.addEventListener("click", () => {
+          const txt = buildSummaryText("sitter");
+          if (qrBox) qrBox.innerHTML = renderQrSvg(txt);
+          if (preview) preview.textContent = txt.replace(/\n+/g, " · ");
+          if (sheet) sheet.hidden = !sheet.hidden;
+        });
+        closeBtn?.addEventListener("click", () => { if (sheet) sheet.hidden = true; });
+        copyCardBtn?.addEventListener("click", () => {
           navigator.clipboard?.writeText(buildSummaryText("sitter")).catch(() => {});
-          copySitterBtn.querySelector("span:last-child").textContent = "Sitter Card Copied";
+          copyCardBtn.textContent = "Copied ✓";
+        });
+        nativeShareBtn?.addEventListener("click", () => {
+          const txt = buildSummaryText("sitter");
+          if (navigator.share) {
+            navigator.share({ title: "PetKind Sitter Care Card", text: txt }).catch(() => {});
+          } else {
+            navigator.clipboard?.writeText(txt).catch(() => {});
+            nativeShareBtn.textContent = "Copied Link/Text ✓";
+          }
         });
       }
       document.querySelectorAll(".reminder-preset-chip").forEach((chip) => {
