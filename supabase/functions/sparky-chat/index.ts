@@ -42,11 +42,11 @@ Deno.serve(async (req) => {
   }
 
   const startedAt = Date.now();
-  const { message, petContext } = await req.json();
-  const userText = (message ?? "").trim();
+  const { message, petContext, imageBase64, imageMimeType } = await req.json();
+  const userText = (message ?? (imageBase64 ? "Please inspect this pet photo, food label, or plant for safety." : "")).trim();
 
-  if (!userText) {
-    return new Response(JSON.stringify({ error: "Message is required" }), {
+  if (!userText && !imageBase64) {
+    return new Response(JSON.stringify({ error: "Message or image is required" }), {
       status: 400,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
@@ -77,6 +77,7 @@ Deno.serve(async (req) => {
     const prompt = [
       "You are Sparky, PetKind's calm, credible veterinary-grounded pet-care assistant.",
       "Always cite credible sources (WSAVA, AAHA/AVMA, ASPCA 2025, ARAV/AAV/AEMV) when relevant and keep answers concise (3-5 sentences).",
+      imageBase64 ? "The user attached a photo (e.g. pet food ingredient label, houseplant, enclosure, or symptom). Identify any toxic ingredients/plants or husbandry concerns clearly." : "",
       escalated
         ? "CRITICAL: This message mentions a potential toxin or emergency symptom. Start with immediate ER escalation and ASPCA Animal Poison Control (888) 426-4435."
         : "",
@@ -87,6 +88,11 @@ Deno.serve(async (req) => {
       .filter(Boolean)
       .join("\n\n");
 
+    const parts: Array<Record<string, unknown>> = [{ text: prompt }];
+    if (imageBase64) {
+      parts.push({ inlineData: { mimeType: imageMimeType || "image/jpeg", data: imageBase64 } });
+    }
+
     for (const model of ["gemini-2.5-flash-lite", "gemini-2.0-flash", "gemini-flash-latest"]) {
       try {
         const gemRes = await fetch(
@@ -94,9 +100,9 @@ Deno.serve(async (req) => {
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            signal: AbortSignal.timeout(6500),
+            signal: AbortSignal.timeout(7500),
             body: JSON.stringify({
-              contents: [{ parts: [{ text: prompt }] }],
+              contents: [{ parts }],
               generationConfig: { temperature: 0.3, maxOutputTokens: 320 },
             }),
           }
