@@ -171,6 +171,8 @@ Deno.serve(async (req) => {
     { species: "german_shepherd", topic: "German Shepherd Bloat (GDV) & Enrichment", safety_level: "caution", summary: "Large deep-chested breed: avoid vigorous exercise 1h before/after meals to lower GDV bloat risk; provide daily mental & joint support.", source_credit: "ACVS / WSAVA Guidelines" },
     { species: "maine_coon", topic: "Maine Coon Heart (HCM) & Coat Care", safety_level: "caution", summary: "Screen for Hypertrophic Cardiomyopathy (HCM) per ACVIM; feed taurine-complete AAFCO diet + wet food hydration and brush 3-4x/week.", source_credit: "ACVIM / AAFP Feline Care" },
     { species: "siamese", topic: "Siamese Enrichment & Hydration", safety_level: "safe", summary: "High-energy vocal breed: provide vertical climbing spaces, puzzle feeders, and wet food/fountain hydration (210-250 ml/day); lilies are fatal.", source_credit: "AAFP / Cornell Feline Health" },
+    { species: "holiday_plants", topic: "Holiday Plants: Lilies, Mistletoe, Holly & Poinsettia", safety_level: "toxic", summary: "Lilies cause acute fatal kidney failure in cats; mistletoe, holly berries, and amaryllis cause GI/cardiac toxicity; poinsettia sap causes oral irritation.", source_credit: "ASPCA Animal Poison Control 2025" },
+    { species: "antifreeze", topic: "Antifreeze (Ethylene Glycol) Emergency", safety_level: "toxic", summary: "Even a few drops of ethylene glycol antifreeze are rapidly fatal (acute renal failure) to dogs and cats; seek immediate ER care within 3-6 hours.", source_credit: "ASPCA Animal Poison Control 2025" },
   ];
   const { data: existingGuideRows } = await supabase.from("nutrition_guides").select("species").in("species", starterExotics.map((g) => g.species));
   const haveGuideSpecies = new Set((existingGuideRows ?? []).map((r) => r.species.toLowerCase()));
@@ -375,20 +377,20 @@ Deno.serve(async (req) => {
   // 9. Agent 9: Improvement Scout & Task Relay (discovers improvements & relays to specialist agents, stopped by user approval)
   const scoutTasks: Array<{ id: string; targetAgent: string; actionType: string; title: string; detail: string; payload?: Record<string, unknown> }> = [
     {
-      id: "relay-ui-sitter-qr",
+      id: "relay-ui-reminder-filter",
       targetAgent: "ui-experience-improver",
       actionType: "ui_fluidity_improvement",
-      title: "Add 1-tap Sitter Care Card QR / Share Sheet",
-      detail: "Scouted in Vet Care Summary: relay to Agent 10 (UI Improver) to add instant QR/copy share for pet sitters.",
+      title: "Add Active-Pet Filter Chip to Vet Reminders List",
+      detail: "Scouted in Vet Care Summary: relay to Agent 10 (UI Improver) to filter reminders by selected pet or show all.",
       payload: { screen: "VetCareAndReminders", priority: "medium" },
     },
     {
-      id: "relay-vet-seasonal-toxins",
+      id: "relay-qa-uvb-cadence",
       targetAgent: "qa-mistake-audit",
-      actionType: "seasonal_toxin_expansion",
-      title: "Expand Seasonal Toxin Alerts (Holiday Plants & Antifreeze)",
-      detail: "Scouted in QA Audit: relay to Agent 1 (QA & Mistake-Fix) to add poinsettia, mistletoe, and ethylene glycol alerts.",
-      payload: { source: "ASPCA 2025", priority: "high" },
+      actionType: "uvb_cadence_audit",
+      title: "Audit Exotic UVB Bulb Replacement Cadence Alerts (ARAV/AAV)",
+      detail: "Scouted in QA Audit: relay to Agent 1 (QA & Mistake-Fix) to verify 6-month UVB decay reminders for reptiles & birds.",
+      payload: { source: "ARAV / AAV", priority: "medium" },
     },
   ];
   for (const t of scoutTasks) {
