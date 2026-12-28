@@ -392,11 +392,23 @@
           const connected = Object.values(data.integrations || {}).filter((i) => i.status === "connected").length;
           if (label) label.textContent = data.ok ? `10 Agents · ${connected}/9 Live` : "Check Failed";
           const pending = (data.actions || []).filter((a) => a.status === "pending_approval");
+          const agent10 = (data.actions || []).find((a) => a.actionType === "ui_fluidity_audit");
           if (badge) badge.textContent = `${pending.length} Pending`;
           if (list) {
             list.innerHTML = "";
+            if (agent10) {
+              const telemetry = document.createElement("div");
+              telemetry.className = "rounded-lg bg-light-surface-container px-3.5 py-2 flex items-center justify-between gap-2 text-label-sm font-label text-light-on-surface-variant";
+              const slow = agent10.payload?.slowCount ?? 0;
+              const errs = agent10.payload?.errorCount ?? 0;
+              telemetry.innerHTML = `<span>Agent 10 Latency &amp; Error Budget</span><span class="${errs > 0 ? "text-light-error" : "text-success"} tabular-nums">${slow} slow (&gt;5s) · ${errs} error(s)</span>`;
+              list.appendChild(telemetry);
+            }
             if (pending.length === 0) {
-              list.innerHTML = '<span class="text-success font-label text-label-sm">No pending approvals · All autonomous checks clean.</span>';
+              const doneMsg = document.createElement("span");
+              doneMsg.className = "text-success font-label text-label-sm";
+              doneMsg.textContent = "No pending approvals · All autonomous checks clean.";
+              list.appendChild(doneMsg);
             } else {
               pending.forEach((a) => {
                 const row = document.createElement("div");
@@ -419,7 +431,7 @@
                   await fetch(BRAIN, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ approveAction: { actionType: a.actionType, title: a.title, ...(a.payload || {}) } }),
+                    body: JSON.stringify({ approveAction: { id: a.id, actionType: a.actionType, title: a.title, ...(a.payload || {}) } }),
                   });
                   appBtn.textContent = "Relayed ✓";
                   holdBtn.remove();
@@ -430,7 +442,7 @@
                   await fetch(BRAIN, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ rejectAction: { actionType: a.actionType, title: a.title } }),
+                    body: JSON.stringify({ rejectAction: { id: a.id, actionType: a.actionType, title: a.title } }),
                   });
                   holdBtn.textContent = "Held";
                   appBtn.remove();
