@@ -140,10 +140,21 @@
           </button>
         </div>
 
-        <div class="flex flex-wrap gap-2">
-          <span class="rounded-full bg-light-surface-container-lowest border border-light-outline-variant px-3 py-1 font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Birds &amp; Parrots</span>
-          <span class="rounded-full bg-light-surface-container-lowest border border-light-outline-variant px-3 py-1 font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Aquatics &amp; Amphibians</span>
-          <span class="rounded-full bg-light-surface-container-lowest border border-light-outline-variant px-3 py-1 font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Equine &amp; Livestock</span>
+        <div class="rounded-xl bg-light-surface-container-low border border-light-outline-variant p-3 flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-label text-label-sm text-light-on-surface">Obscure &amp; Invertebrate Quick-Select</span>
+            <span id="selectedExoticLabel" class="font-label text-label-sm text-premium">Pre-fills builder</span>
+          </div>
+          <div class="flex items-center gap-2 overflow-x-auto pb-1">
+            <button type="button" data-species="Hermit Crab" data-habitat="75–85°F · 75% RH" data-cadence="Daily fresh &amp; salt bowls" data-notes="Two deep dechlorinated bowls (fresh + marine salt), unpainted turban shells, 6+ in damp sand/coco-fiber. Ditch sponges &amp; painted shells." data-img="../../images/species_hermit_crab_illustration.jpg" class="exotic-chip shrink-0 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant px-3 py-1 font-label text-label-sm">Hermit Crab</button>
+            <button type="button" data-species="Tarantula" data-habitat="70–80°F · Cross-vent" data-cadence="Every 7–10 days" data-notes="Shallow open water dish (no sponges), drilled cross-ventilation (no mesh lid), deep dry/damp substrate. Never disturb during premolt/molt." data-img="../../images/species_tarantula_illustration.jpg" class="exotic-chip shrink-0 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant px-3 py-1 font-label text-label-sm">Tarantula</button>
+            <button type="button" data-species="Jumping Spider" data-habitat="72–80°F · Tall vertical" data-cadence="Every 5–7 days" data-notes="Front-opening tall cross-ventilated enclosure (preserves top silk hammock). Mist one wall 2–3x/week; keep out of direct sun." data-img="../../images/species_jumping_spider_illustration.jpg" class="exotic-chip shrink-0 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant px-3 py-1 font-label text-label-sm">Jumping Spider</button>
+            <button type="button" data-species="Crested Gecko" data-habitat="70–78°F · 60–80% RH" data-cadence="CGD every 2 days" data-notes="Complete Crested Gecko Diet (Pangea/Repashy) + calcium-dusted insects—never baby food. House singly in tall arboreal enclosure." data-img="../../images/species_crested_gecko_illustration.jpg" class="exotic-chip shrink-0 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant px-3 py-1 font-label text-label-sm">Crested Gecko</button>
+            <button type="button" data-species="Pac-Man Frog" data-habitat="75–82°F · Damp moss" data-cadence="2–3x / week" data-notes="Dechlorinated water only (tap water causes toxing out), 4–6 in coco-fiber (never gravel), shallow chin-height soak dish. Solitary." data-img="../../images/species_pacman_frog_illustration.jpg" class="exotic-chip shrink-0 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant px-3 py-1 font-label text-label-sm">Pac-Man Frog</button>
+            <button type="button" data-species="Blue-Tongued Skink" data-habitat="95–105°F · UVB 10.0" data-cadence="2–3x / week" data-notes="50% dark leafy greens/squash, 40% lean protein (insects/snails/wet food), 10% fruit—never table scraps. 4x2x2 ft floor space." data-img="../../images/species_blue_tongued_skink_illustration.jpg" class="exotic-chip shrink-0 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant px-3 py-1 font-label text-label-sm">Blue-Tongued Skink</button>
+            <button type="button" data-species="Degu" data-habitat="65–75°F · Social pair" data-cadence="Unlimited timothy hay" data-notes="Zero sugar, fruit, or raisins (diabetes/cataracts). Feed timothy hay + degu pellets, deep aspen/paper bedding, weekly dust bath." data-img="../../images/species_degu_illustration.jpg" class="exotic-chip shrink-0 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant px-3 py-1 font-label text-label-sm">Degu</button>
+            <button type="button" data-species="Fancy Rat" data-habitat="65–75°F · Wire cage" data-cadence="Lab blocks + veg daily" data-notes="Dust-free paper or aspen bedding only (no cedar/pine/ammonia). Spot-clean daily, social pairs, never lift by the tail." data-img="../../images/species_fancy_rat_illustration.jpg" class="exotic-chip shrink-0 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant px-3 py-1 font-label text-label-sm">Fancy Rat</button>
+          </div>
         </div>
       </section>
 
@@ -259,6 +270,35 @@
           if (img && photoPreview && !uploadedPhotoData) photoPreview.src = img;
           try {
             localStorage.setItem("petkind_active_pet", JSON.stringify({ name: `New ${species}`, species: `${species} (${breed})` }));
+          } catch {}
+        });
+      });
+
+      document.querySelectorAll(".exotic-chip").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          const species = chip.getAttribute("data-species") || "";
+          const habitat = chip.getAttribute("data-habitat") || "";
+          const cadence = chip.getAttribute("data-cadence") || "";
+          const notes = chip.getAttribute("data-notes") || "";
+          const img = chip.getAttribute("data-img") || "";
+          document.querySelectorAll(".exotic-chip").forEach((c) => {
+            c.className = c === chip
+              ? "exotic-chip shrink-0 rounded-full bg-light-primary-container text-light-on-primary-container px-3 py-1 font-label text-label-sm"
+              : "exotic-chip shrink-0 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant px-3 py-1 font-label text-label-sm";
+          });
+          const lbl = document.getElementById("selectedExoticLabel");
+          if (lbl) lbl.textContent = species;
+          const nameEl = document.getElementById("petNameInput");
+          const habEl = document.getElementById("petHabitatInput");
+          const cadEl = document.getElementById("petCadenceInput");
+          const notesEl = document.getElementById("petNotesInput");
+          if (nameEl) nameEl.value = `New ${species}`;
+          if (habEl) habEl.value = habitat;
+          if (cadEl) cadEl.value = cadence;
+          if (notesEl) notesEl.value = notes;
+          if (img && photoPreview && !uploadedPhotoData) photoPreview.src = img;
+          try {
+            localStorage.setItem("petkind_active_pet", JSON.stringify({ name: `New ${species}`, species, summary: notes }));
           } catch {}
         });
       });
