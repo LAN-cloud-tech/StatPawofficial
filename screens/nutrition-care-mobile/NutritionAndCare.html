@@ -277,6 +277,12 @@
       const toggleBtn = document.getElementById("toggleAllGuidesBtn");
       const searchInput = document.getElementById("careSearchInput");
       const topTabs = document.querySelectorAll(".top-species-tab");
+      try {
+        if (localStorage.getItem("petkind_plus_unlocked") === "1") {
+          const exTab = document.querySelector('.top-species-tab[data-tab="exotic"]');
+          if (exTab) exTab.textContent = "Exotic · Unlocked";
+        }
+      } catch {}
       let currentFilter = "all";
       let showAll = false;
 
