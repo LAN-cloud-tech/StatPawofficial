@@ -165,17 +165,45 @@
       <section aria-labelledby="custom-animal-heading" class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-4 flex flex-col gap-4 shadow-sm">
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0">
-            <h2 id="custom-animal-heading" class="truncate font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Custom Animal Builder</h2>
-            <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">Add any legally owned animal and enter your own care &amp; diet details.</p>
+            <h2 id="custom-animal-heading" class="truncate font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Personalize or Add Animal</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">Name, edit, or customize any pet—or enter an unlisted animal.</p>
           </div>
           <span class="rounded-full bg-premium text-on-premium px-2.5 py-0.5 font-label text-label-sm shrink-0 whitespace-nowrap" data-design-text-token="label-sm">$5 one-time</span>
         </div>
 
+        <!-- My Saved Pets (Load & Edit Any Existing Animal) -->
+        <div class="rounded-lg bg-light-surface-container-low border border-light-outline-variant p-2.5 flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-label text-label-sm text-light-on-surface">My Saved Pets (tap to edit)</span>
+            <button id="newPetResetBtn" type="button" class="rounded-full bg-light-primary-container text-light-on-primary-container px-2.5 py-0.5 font-label text-label-sm">+ New Pet</button>
+          </div>
+          <div id="savedPetsStrip" class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+            <span class="font-body text-body-md text-light-on-surface-variant">Loading your pets...</span>
+          </div>
+        </div>
+
         <form id="customPetForm" class="flex flex-col gap-3.5">
-          <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-1">
-            <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Pet Name &amp; Species</span>
-            <input id="petNameInput" type="text" value="Pip — Axolotl (Ambystoma mexicanum)" class="w-full rounded-md bg-light-surface border border-light-outline-variant px-3.5 py-2 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary" />
-          </label>
+          <div class="grid grid-cols-2 gap-3">
+            <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-1">
+              <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Pet Name</span>
+              <input id="petNameInput" type="text" value="Pip" placeholder="e.g. Bella, Pip, Mochi" class="w-full rounded-md bg-light-surface border border-light-outline-variant px-3 py-2 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary" />
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="font-label text-label-lg text-light-on-surface truncate" data-design-text-token="label-lg">Animal / Species</span>
+              <input id="petSpeciesInput" type="text" value="Axolotl" placeholder="Dog, Cat, or any unlisted animal" class="w-full rounded-md bg-light-surface border border-light-outline-variant px-3 py-2 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary" />
+            </label>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <label class="flex flex-col gap-1">
+              <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Breed / Morph</span>
+              <input id="petBreedInput" type="text" value="Leucistic (Ambystoma)" placeholder="e.g. Golden Retriever, Holland Lop" class="w-full rounded-md bg-light-surface border border-light-outline-variant px-3 py-2 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary" />
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Weight (lbs)</span>
+              <input id="petWeightInput" type="number" step="0.1" min="0" placeholder="e.g. 45" class="w-full rounded-md bg-light-surface border border-light-outline-variant px-3 py-2 font-mono text-mono-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary" />
+            </label>
+          </div>
 
           <div class="grid grid-cols-2 gap-3">
             <label class="flex flex-col gap-1">
@@ -218,7 +246,7 @@
             type="button"
             class="mt-1 w-full inline-flex items-center justify-center gap-2 rounded-full bg-light-primary-container hover:bg-light-primary text-light-on-primary-container px-6 py-3.5 font-label text-label-lg transition-colors duration-state-change ease-state-change"
           >
-            <span id="saveCustomPetLabel" data-design-text-token="label-lg">Save Custom Animal ($5 one-time Plan)</span>
+            <span id="saveCustomPetLabel" data-design-text-token="label-lg">Save Pet Profile</span>
           </button>
         </form>
       </section>
@@ -251,21 +279,126 @@
   </div>
   <script>
     (() => {
+      const PET_RECORDS_URL = "https://ocbwsdhpccpeovhpnqus.supabase.co/functions/v1/pet-records";
       const photoInput = document.getElementById("petPhotoInput");
       const photoPreview = document.getElementById("petPhotoPreview");
       const photoStatus = document.getElementById("petPhotoStatus");
+      const savedStrip = document.getElementById("savedPetsStrip");
+      const resetBtn = document.getElementById("newPetResetBtn");
+      const nameEl = document.getElementById("petNameInput");
+      const speciesEl = document.getElementById("petSpeciesInput");
+      const breedEl = document.getElementById("petBreedInput");
+      const weightEl = document.getElementById("petWeightInput");
+      const habEl = document.getElementById("petHabitatInput");
+      const cadEl = document.getElementById("petCadenceInput");
+      const notesEl = document.getElementById("petNotesInput");
+      const btn = document.getElementById("saveCustomPetBtn");
+      const label = document.getElementById("saveCustomPetLabel");
+
       let uploadedPhotoData = "";
+      let editingPetId = null;
 
       const speciesPresets = {
-        "Dog": { name: "New Dog — Golden Retriever", habitat: "Indoor · Daily walks & enrichment", cadence: "2 meals/day (WSAVA RER)", notes: "AAFCO complete diet, treats <10% kcal, 30 ml/lb/day water, year-round heartworm/flea/tick prevention.", img: "../../images/breed_golden_retriever_illustration.jpg" },
-        "Cat": { name: "New Cat — Domestic Shorthair", habitat: "Indoor · Vertical perches & 2+ litter boxes", cadence: "2–3 meals/day (wet + dry)", notes: "Obligate carnivore (taurine-complete AAFCO diet), fountain hydration (~210 ml/day), zero lilies or permethrin.", img: "../../images/species_cat_tabby_illustration.jpg" },
-        "Bearded Dragon": { name: "New Bearded Dragon", habitat: "4x2x2 ft · 100–110°F basking · T5 10.0 UVB", cadence: "Daily greens · Insects 2–3x/wk", notes: "80% dark leafy greens / 20% gut-loaded insects dusted with calcium + D3; solid tile/slate (no calci-sand).", img: "../../images/species_bearded_dragon_illustration.jpg" },
-        "Rabbit": { name: "New Rabbit — Holland Lop", habitat: "60–70°F · Solid-floor 4x4 ft+ pen · Paper litter", cadence: "Unlimited hay · Daily greens", notes: "80–85% Timothy/Orchard hay, 10–15% leafy greens, ~5% plain pellets, heavy ceramic water bowl, annual RHDV2 vaccine.", img: "../../images/species_rabbit_lop_illustration.jpg" },
-        "Axolotl": { name: "New Axolotl", habitat: "60–64°F Coldwater · 20+ gal cycled tank", cadence: "Every 2–3 days", notes: "Earthworms & sinking carnivore pellets. Bare-bottom or fine sand only; 0 ppm ammonia/nitrite, no gravel or copper.", img: "../../images/species_axolotl_illustration.jpg" },
-        "Cockatiel": { name: "New Cockatiel", habitat: "65–75°F · Natural perches · 10–12h dark sleep", cadence: "Daily pellets & fresh chop", notes: "60–70% formulated pellets + dark leafy greens (<15% seeds). Zero PTFE/Teflon cookware, aerosols, avocado, or chocolate.", img: "../../images/species_cockatiel_illustration.jpg" },
-        "Leopard Gecko": { name: "New Leopard Gecko", habitat: "88–92°F warm hide · Humid moss hide", cadence: "Every 2–3 days (adults)", notes: "Gut-loaded dubia/crickets dusted with calcium (+D3 if no UVB) & multivitamin; solid slate/tile substrate.", img: "../../images/species_leopard_gecko_illustration.jpg" },
-        "Sugar Glider": { name: "New Sugar Glider", habitat: "70–80°F · Tall 24x24x36 in+ cage · Bonded pair", cadence: "Nightly BML/HPW + insects", notes: "Vet-formulated BML/HPW nectar mix + gut-loaded insects & low-oxalate produce (2:1 Ca:P ratio); zero garlic/onion/grapes.", img: "../../images/species_sugar_glider_illustration.jpg" },
+        "Dog": { defaultName: "Buddy", species: "Dog", breed: "Golden Retriever", weight: "65", habitat: "Indoor · Daily walks & enrichment", cadence: "2 meals/day (WSAVA RER)", notes: "AAFCO complete diet, treats <10% kcal, 30 ml/lb/day water, year-round heartworm/flea/tick prevention.", img: "../../images/breed_golden_retriever_illustration.jpg" },
+        "Cat": { defaultName: "Luna", species: "Cat", breed: "Domestic Shorthair", weight: "10", habitat: "Indoor · Vertical perches & 2+ litter boxes", cadence: "2–3 meals/day (wet + dry)", notes: "Obligate carnivore (taurine-complete AAFCO diet), fountain hydration (~210 ml/day), zero lilies or permethrin.", img: "../../images/species_cat_tabby_illustration.jpg" },
+        "Bearded Dragon": { defaultName: "Spike", species: "Bearded Dragon", breed: "Central Bearded Dragon", weight: "1.1", habitat: "4x2x2 ft · 100–110°F basking · T5 10.0 UVB", cadence: "Daily greens · Insects 2–3x/wk", notes: "80% dark leafy greens / 20% gut-loaded insects dusted with calcium + D3; solid tile/slate (no calci-sand).", img: "../../images/species_bearded_dragon_illustration.jpg" },
+        "Rabbit": { defaultName: "Clover", species: "Rabbit", breed: "Holland Lop", weight: "4", habitat: "60–70°F · Solid-floor 4x4 ft+ pen · Paper litter", cadence: "Unlimited hay · Daily greens", notes: "80–85% Timothy/Orchard hay, 10–15% leafy greens, ~5% plain pellets, heavy ceramic water bowl, annual RHDV2 vaccine.", img: "../../images/species_rabbit_lop_illustration.jpg" },
+        "Axolotl": { defaultName: "Pip", species: "Axolotl", breed: "Leucistic (Ambystoma)", weight: "0.4", habitat: "60–64°F Coldwater · 20+ gal cycled tank", cadence: "Every 2–3 days", notes: "Earthworms & sinking carnivore pellets. Bare-bottom or fine sand only; 0 ppm ammonia/nitrite, no gravel or copper.", img: "../../images/species_axolotl_illustration.jpg" },
+        "Cockatiel": { defaultName: "Sunny", species: "Cockatiel", breed: "Lutino", weight: "0.2", habitat: "65–75°F · Natural perches · 10–12h dark sleep", cadence: "Daily pellets & fresh chop", notes: "60–70% formulated pellets + dark leafy greens (<15% seeds). Zero PTFE/Teflon cookware, aerosols, avocado, or chocolate.", img: "../../images/species_cockatiel_illustration.jpg" },
+        "Leopard Gecko": { defaultName: "Leo", species: "Leopard Gecko", breed: "High Yellow", weight: "0.15", habitat: "88–92°F warm hide · Humid moss hide", cadence: "Every 2–3 days (adults)", notes: "Gut-loaded dubia/crickets dusted with calcium (+D3 if no UVB) & multivitamin; solid slate/tile substrate.", img: "../../images/species_leopard_gecko_illustration.jpg" },
+        "Sugar Glider": { defaultName: "Mochi", species: "Sugar Glider", breed: "Classic Grey", weight: "0.3", habitat: "70–80°F · Tall 24x24x36 in+ cage · Bonded pair", cadence: "Nightly BML/HPW + insects", notes: "Vet-formulated BML/HPW nectar mix + gut-loaded insects & low-oxalate produce (2:1 Ca:P ratio); zero garlic/onion/grapes.", img: "../../images/species_sugar_glider_illustration.jpg" },
       };
+
+      const shouldReplaceName = (val) => {
+        const v = (val || "").trim();
+        return !v || v === "Pip" || v.startsWith("New ");
+      };
+
+      const applyPetToForm = (pet) => {
+        editingPetId = pet.id || null;
+        if (nameEl) nameEl.value = pet.name || "";
+        if (speciesEl) speciesEl.value = (pet.species || "").replace(/_/g, " ");
+        if (breedEl) breedEl.value = pet.breed_or_morph || "";
+        if (weightEl) weightEl.value = pet.weight_lbs ? String(pet.weight_lbs) : "";
+        const habParts = (pet.habitat_notes || "").split(" · Feeding: ");
+        if (habEl) habEl.value = habParts[0] || "";
+        if (cadEl) cadEl.value = habParts[1] || "";
+        if (notesEl) notesEl.value = pet.diet_notes || "";
+        try {
+          const photos = JSON.parse(localStorage.getItem("petkind_pet_photos") || "{}");
+          const savedImg = photos[pet.id] || photos[(pet.name || "").toLowerCase()];
+          if (savedImg && photoPreview) {
+            photoPreview.src = savedImg;
+            uploadedPhotoData = savedImg;
+            if (photoStatus) photoStatus.textContent = "Saved custom photo";
+          } else if (photoPreview) {
+            const preset = Object.values(speciesPresets).find((p) => p.species.toLowerCase() === (pet.species || "").replace(/_/g, " ").toLowerCase());
+            photoPreview.src = preset?.img || "../../images/petkind_logo.jpg";
+            uploadedPhotoData = "";
+            if (photoStatus) photoStatus.textContent = "Optional · JPG or PNG";
+          }
+        } catch {}
+        if (label) label.textContent = editingPetId ? `Save Changes to ${pet.name}` : "Save Pet Profile";
+      };
+
+      const loadSavedPets = async (autoEditId) => {
+        if (!savedStrip) return;
+        try {
+          const res = await fetch(PET_RECORDS_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "list-pets" }),
+          });
+          const data = await res.json();
+          const pets = Array.isArray(data.pets) ? data.pets : [];
+          if (!pets.length) {
+            savedStrip.innerHTML = `<span class="font-body text-body-md text-light-on-surface-variant">No saved pets yet — fill out below to add yours.</span>`;
+            return;
+          }
+          savedStrip.innerHTML = "";
+          pets.forEach((p) => {
+            const chip = document.createElement("button");
+            chip.type = "button";
+            const isActive = editingPetId && p.id === editingPetId;
+            chip.className = isActive
+              ? "shrink-0 rounded-full bg-light-primary text-light-on-primary px-3 py-1 font-label text-label-sm"
+              : "shrink-0 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface px-3 py-1 font-label text-label-sm hover:border-light-primary";
+            const spLabel = (p.breed_or_morph || p.species || "Pet").replace(/_/g, " ");
+            chip.textContent = `${p.name} · ${spLabel}`;
+            chip.addEventListener("click", () => {
+              applyPetToForm(p);
+              loadSavedPets();
+            });
+            savedStrip.appendChild(chip);
+          });
+          if (autoEditId) {
+            const target = pets.find((p) => String(p.id) === String(autoEditId) || (p.name || "").toLowerCase() === String(autoEditId).toLowerCase());
+            if (target) {
+              applyPetToForm(target);
+              loadSavedPets();
+            }
+          }
+        } catch {
+          savedStrip.innerHTML = `<span class="font-body text-body-md text-light-on-surface-variant">Tap + New Pet to add your animal.</span>`;
+        }
+      };
+
+      resetBtn?.addEventListener("click", () => {
+        editingPetId = null;
+        uploadedPhotoData = "";
+        if (nameEl) nameEl.value = "";
+        if (speciesEl) speciesEl.value = "";
+        if (breedEl) breedEl.value = "";
+        if (weightEl) weightEl.value = "";
+        if (habEl) habEl.value = "";
+        if (cadEl) cadEl.value = "";
+        if (notesEl) notesEl.value = "";
+        if (photoPreview) photoPreview.src = "../../images/petkind_logo.jpg";
+        if (photoStatus) photoStatus.textContent = "Optional · JPG or PNG";
+        if (label) label.textContent = "Save Pet Profile";
+        nameEl?.focus();
+        loadSavedPets();
+      });
 
       document.querySelectorAll(".species-btn").forEach((card) => {
         card.addEventListener("click", () => {
@@ -277,17 +410,16 @@
           });
           card.classList.remove("border", "border-light-outline-variant");
           card.classList.add("border-2", "border-light-primary");
-          const nameEl = document.getElementById("petNameInput");
-          const habEl = document.getElementById("petHabitatInput");
-          const cadEl = document.getElementById("petCadenceInput");
-          const notesEl = document.getElementById("petNotesInput");
-          if (nameEl) nameEl.value = preset.name;
+          if (nameEl && shouldReplaceName(nameEl.value)) nameEl.value = preset.defaultName;
+          if (speciesEl) speciesEl.value = preset.species;
+          if (breedEl) breedEl.value = preset.breed;
+          if (weightEl && !editingPetId) weightEl.value = preset.weight;
           if (habEl) habEl.value = preset.habitat;
           if (cadEl) cadEl.value = preset.cadence;
           if (notesEl) notesEl.value = preset.notes;
           if (preset.img && photoPreview && !uploadedPhotoData) photoPreview.src = preset.img;
           try {
-            localStorage.setItem("petkind_active_pet", JSON.stringify({ name: preset.name.split("—")[0].trim(), species: sp, summary: preset.notes }));
+            localStorage.setItem("petkind_active_pet", JSON.stringify({ name: nameEl?.value || preset.defaultName, species: sp, summary: preset.notes }));
           } catch {}
         });
       });
@@ -304,11 +436,13 @@
           });
           const lbl = document.getElementById("selectedBreedLabel");
           if (lbl) lbl.textContent = breed;
-          const nameInput = document.getElementById("petNameInput");
-          if (nameInput) nameInput.value = `New ${species} — ${breed}`;
+          if (speciesEl) speciesEl.value = species;
+          if (breedEl) breedEl.value = breed;
+          const preset = speciesPresets[species];
+          if (preset && nameEl && shouldReplaceName(nameEl.value)) nameEl.value = preset.defaultName;
           if (img && photoPreview && !uploadedPhotoData) photoPreview.src = img;
           try {
-            localStorage.setItem("petkind_active_pet", JSON.stringify({ name: `New ${species}`, species: `${species} (${breed})` }));
+            localStorage.setItem("petkind_active_pet", JSON.stringify({ name: nameEl?.value || species, species: `${species} (${breed})` }));
           } catch {}
         });
       });
@@ -327,17 +461,15 @@
           });
           const lbl = document.getElementById("selectedExoticLabel");
           if (lbl) lbl.textContent = species;
-          const nameEl = document.getElementById("petNameInput");
-          const habEl = document.getElementById("petHabitatInput");
-          const cadEl = document.getElementById("petCadenceInput");
-          const notesEl = document.getElementById("petNotesInput");
-          if (nameEl) nameEl.value = `New ${species}`;
+          if (nameEl && shouldReplaceName(nameEl.value)) nameEl.value = species;
+          if (speciesEl) speciesEl.value = species;
+          if (breedEl) breedEl.value = species;
           if (habEl) habEl.value = habitat;
           if (cadEl) cadEl.value = cadence;
           if (notesEl) notesEl.value = notes;
           if (img && photoPreview && !uploadedPhotoData) photoPreview.src = img;
           try {
-            localStorage.setItem("petkind_active_pet", JSON.stringify({ name: `New ${species}`, species, summary: notes }));
+            localStorage.setItem("petkind_active_pet", JSON.stringify({ name: nameEl?.value || species, species, summary: notes }));
           } catch {}
         });
       });
@@ -357,65 +489,81 @@
         });
       }
 
-      const btn = document.getElementById("saveCustomPetBtn");
-      const label = document.getElementById("saveCustomPetLabel");
-      if (!btn || !label) return;
-      btn.addEventListener("click", async () => {
-        btn.disabled = true;
-        label.textContent = "Saving & Feeding SparkyAI...";
-        try {
-          const petName = document.getElementById("petNameInput")?.value || "";
-          const res = await fetch("https://ocbwsdhpccpeovhpnqus.supabase.co/functions/v1/pet-records", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              action: "create-pet",
+      if (btn && label) {
+        btn.addEventListener("click", async () => {
+          const petName = (nameEl?.value || "").trim();
+          const petSpecies = (speciesEl?.value || "").trim() || "Custom Exotic";
+          const petBreed = (breedEl?.value || "").trim();
+          const petWeight = weightEl?.value ? Number(weightEl.value) : null;
+          if (!petName) {
+            label.textContent = "Enter a Pet Name First";
+            nameEl?.focus();
+            return;
+          }
+          btn.disabled = true;
+          label.textContent = editingPetId ? "Updating & Syncing SparkyAI..." : "Saving & Feeding SparkyAI...";
+          try {
+            const payload = {
+              action: editingPetId ? "update-pet" : "create-pet",
+              ...(editingPetId ? { id: editingPetId } : {}),
               name: petName,
-              habitat: document.getElementById("petHabitatInput")?.value || "",
-              cadence: document.getElementById("petCadenceInput")?.value || "",
-              notes: document.getElementById("petNotesInput")?.value || "",
+              species: petSpecies,
+              breed_or_morph: petBreed || petSpecies,
+              weight_lbs: petWeight,
+              habitat: habEl?.value || "",
+              cadence: cadEl?.value || "",
+              notes: notesEl?.value || "",
               feedToSparky: Boolean(document.getElementById("feedSparkyCheckbox")?.checked),
-            }),
-          });
-          const data = await res.json();
-          if (data.ok && uploadedPhotoData && petName) {
-            try {
-              const photos = JSON.parse(localStorage.getItem("petkind_pet_photos") || "{}");
-              photos[petName.split("—")[0].trim().toLowerCase()] = uploadedPhotoData;
-              localStorage.setItem("petkind_pet_photos", JSON.stringify(photos));
-            } catch {}
-          }
-          if (data.ok) {
-            try {
-              const shortName = (petName || "Pet").split("—")[0].trim();
-              const parsedSpecies = petName.includes("—") ? petName.split("—")[1].trim() : (data.pet?.breed_or_morph || data.pet?.species || "Custom Exotic");
-              localStorage.setItem("petkind_active_pet", JSON.stringify({
-                id: data.pet?.id || null,
-                name: shortName,
-                species: parsedSpecies,
-                habitat: document.getElementById("petHabitatInput")?.value || "",
-                cadence: document.getElementById("petCadenceInput")?.value || "",
-                summary: document.getElementById("petNotesInput")?.value || "",
-              }));
-            } catch {}
-            const petQuery = encodeURIComponent(data.pet?.species || (petName.includes("—") ? petName.split("—")[1].trim() : petName));
-            const existingLink = document.getElementById("openCareAfterSave");
-            if (existingLink) {
-              existingLink.href = `../nutrition-care-mobile/NutritionAndCare.html?pet=${petQuery}`;
-            } else {
-              btn.insertAdjacentHTML("afterend", `<a id="openCareAfterSave" href="../nutrition-care-mobile/NutritionAndCare.html?pet=${petQuery}" class="mt-2 inline-flex items-center justify-center gap-1.5 w-full rounded-full bg-light-surface-container-low border border-light-outline-variant px-4 py-2 font-label text-label-sm text-light-primary">Open Dedicated Care Page &rarr;</a>`);
+            };
+            const res = await fetch(PET_RECORDS_URL, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload),
+            });
+            const data = await res.json();
+            if (data.ok && uploadedPhotoData) {
+              try {
+                const photos = JSON.parse(localStorage.getItem("petkind_pet_photos") || "{}");
+                photos[petName.toLowerCase()] = uploadedPhotoData;
+                if (data.pet?.id) photos[data.pet.id] = uploadedPhotoData;
+                localStorage.setItem("petkind_pet_photos", JSON.stringify(photos));
+              } catch {}
             }
+            if (data.ok) {
+              editingPetId = data.pet?.id || editingPetId;
+              try {
+                localStorage.setItem("petkind_active_pet", JSON.stringify({
+                  id: data.pet?.id || null,
+                  name: petName,
+                  species: petBreed || petSpecies,
+                  weight_lbs: petWeight,
+                  habitat: habEl?.value || "",
+                  cadence: cadEl?.value || "",
+                  summary: notesEl?.value || "",
+                }));
+              } catch {}
+              const petQuery = encodeURIComponent(data.pet?.id ? `pet_${data.pet.id}` : petSpecies);
+              const existingLink = document.getElementById("openCareAfterSave");
+              if (existingLink) {
+                existingLink.href = `../nutrition-care-mobile/NutritionAndCare.html?pet=${petQuery}`;
+              } else {
+                btn.insertAdjacentHTML("afterend", `<a id="openCareAfterSave" href="../nutrition-care-mobile/NutritionAndCare.html?pet=${petQuery}" class="mt-2 inline-flex items-center justify-center gap-1.5 w-full rounded-full bg-light-surface-container-low border border-light-outline-variant px-4 py-2 font-label text-label-sm text-light-primary">Open Dedicated Care Page &rarr;</a>`);
+              }
+              loadSavedPets();
+            }
+            label.textContent = data.ok
+              ? (data.sparkyIndexed ? (editingPetId ? "Updated & Synced to SparkyAI" : "Saved & Fed to SparkyAI") : "Saved to Supabase")
+              : "Retry Save";
+          } catch (err) {
+            if (window.Sentry) window.Sentry.captureException(err);
+            label.textContent = "Retry Save";
+          } finally {
+            btn.disabled = false;
           }
-          label.textContent = data.ok
-            ? (data.sparkyIndexed ? "Saved & Fed to SparkyAI" : "Saved to Supabase")
-            : "Retry Save";
-        } catch (err) {
-          if (window.Sentry) window.Sentry.captureException(err);
-          label.textContent = "Retry Save";
-        } finally {
-          btn.disabled = false;
-        }
-      });
+        });
+      }
+
+      loadSavedPets(new URLSearchParams(window.location.search).get("edit"));
       const unlockBtn = document.getElementById("unlockPlusBtn");
       const STRIPE_ENDPOINT = "https://ocbwsdhpccpeovhpnqus.supabase.co/functions/v1/stripe-entitlements";
       const isUuid = (v) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v || "");
