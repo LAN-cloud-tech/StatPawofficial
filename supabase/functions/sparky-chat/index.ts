@@ -66,8 +66,8 @@ Deno.serve(async (req) => {
   ]);
 
   const ragContext = [
-    ...(chunks ?? []).map((c) => `[${c.source_label}] ${c.content}`),
-    ...(guides ?? []).map((g) => `[${g.source_credit} · ${g.species} · ${g.safety_level}] ${g.topic}: ${g.summary}`),
+    ...(chunks ?? []).slice(0, imageBase64 ? 10 : 60).map((c) => `[${c.source_label}] ${c.content}`),
+    ...(guides ?? []).slice(0, imageBase64 ? 15 : 60).map((g) => `[${g.source_credit} · ${g.species} · ${g.safety_level}] ${g.topic}: ${g.summary}`),
   ].join("\n");
 
   const geminiKey = Deno.env.get("GEMINI_API_KEY");
