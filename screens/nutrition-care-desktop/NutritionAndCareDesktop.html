@@ -115,7 +115,10 @@
 
             <div class="col-span-7 flex flex-col gap-4">
               <div id="desktopDetailCustomBox" hidden class="rounded-xl bg-light-primary-container/30 border border-light-primary/30 p-5 flex flex-col gap-2">
-                <h3 class="font-title text-title-lg text-light-on-surface">Your Custom Pet Profile</h3>
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="font-title text-title-lg text-light-on-surface">Your Custom Pet Profile</h3>
+                  <a id="desktopDetailEditPetLink" href="../add-pet-desktop/AddPetCustomAnimalDesktop.html" class="rounded-full bg-light-primary text-light-on-primary px-3.5 py-1 font-label text-label-sm">Edit Pet Info &rarr;</a>
+                </div>
                 <p id="desktopDetailCustomHabitat" class="font-body text-body-md text-light-on-surface-variant"></p>
                 <p id="desktopDetailCustomDiet" class="font-body text-body-md text-light-on-surface-variant"></p>
               </div>
@@ -539,9 +542,10 @@
         "fancy rat": "../../images/species_fancy_rat_illustration.jpg",
       };
 
-      const resolveImg = (sp, petName) => {
+      const resolveImg = (sp, petName, petId) => {
         try {
           const photos = JSON.parse(localStorage.getItem("petkind_pet_photos") || "{}");
+          if (petId && photos[petId]) return photos[petId];
           if (petName && photos[petName.toLowerCase()]) return photos[petName.toLowerCase()];
         } catch {}
         const clean = (sp || "").replace(/[_-]/g, " ").toLowerCase().trim();
@@ -581,6 +585,12 @@
             customBox.hidden = false;
             document.getElementById("desktopDetailCustomHabitat").textContent = rec.customHabitat ? `Habitat & Feeding: ${rec.customHabitat}` : "";
             document.getElementById("desktopDetailCustomDiet").textContent = rec.customDiet ? `Custom Notes: ${rec.customDiet}` : "";
+            const editLink = document.getElementById("desktopDetailEditPetLink");
+            if (editLink) {
+              editLink.href = rec.petId
+                ? `../add-pet-desktop/AddPetCustomAnimalDesktop.html?edit=${encodeURIComponent(rec.petId)}`
+                : "../add-pet-desktop/AddPetCustomAnimalDesktop.html";
+            }
           } else {
             customBox.hidden = true;
           }
@@ -700,10 +710,11 @@
           petData.pets.forEach((p) => {
             const sp = (p.breed_or_morph || p.species || "Custom Pet").replace(/[_-]/g, " ").trim();
             const spKey = sp.toLowerCase();
-            const matchedGuide = allRecords.get(spKey);
-            const imgSrc = resolveImg(spKey, p.name);
+            const matchedGuide = allRecords.get(spKey) || allRecords.get((p.species || "").replace(/[_-]/g, " ").toLowerCase().trim());
+            const imgSrc = resolveImg(spKey, p.name, p.id);
             const petRecKey = `pet_${p.id}`;
             allRecords.set(petRecKey, {
+              petId: p.id,
               speciesKey: spKey,
               name: p.name,
               title: `${p.name} (${sp})`,
