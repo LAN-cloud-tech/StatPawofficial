@@ -128,7 +128,7 @@
         <section class="col-span-6 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-6 flex flex-col gap-4 shadow-sm">
           <div class="flex items-center justify-between gap-2">
             <h2 class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Medication &amp; Vaccine Schedule</h2>
-            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">AVMA Guidelines</span>
+            <button id="filterPetRemindersDesktopBtn" type="button" class="rounded-full bg-light-surface-container-low border border-light-outline-variant px-3 py-1 font-label text-label-sm text-light-on-surface-variant">All Pets</button>
           </div>
 
           <div class="flex flex-wrap items-center gap-1.5">
@@ -384,6 +384,23 @@
             if (defaultBtn) defaultBtn.click();
           })
           .catch(() => {});
+      }
+      const filterBtn = document.getElementById("filterPetRemindersDesktopBtn");
+      let filterActiveOnly = false;
+      if (filterBtn && list) {
+        filterBtn.addEventListener("click", () => {
+          filterActiveOnly = !filterActiveOnly;
+          let activeName = "";
+          try { activeName = (JSON.parse(localStorage.getItem("petkind_active_pet") || "null")?.name || "").toLowerCase(); } catch {}
+          filterBtn.textContent = filterActiveOnly && activeName ? `${activeName} only` : "All Pets";
+          filterBtn.className = filterActiveOnly
+            ? "rounded-full bg-light-primary-container text-light-on-primary-container px-3 py-1 font-label text-label-sm capitalize"
+            : "rounded-full bg-light-surface-container-low border border-light-outline-variant px-3 py-1 font-label text-label-sm text-light-on-surface-variant";
+          list.querySelectorAll("label").forEach((row) => {
+            if (!filterActiveOnly || !activeName) { row.hidden = false; return; }
+            row.hidden = !row.textContent.toLowerCase().includes(activeName);
+          });
+        });
       }
     })();
   </script>
