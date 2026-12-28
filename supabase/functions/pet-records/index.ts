@@ -195,10 +195,17 @@ Deno.serve(async (req) => {
         ? rawName.split("—").map((s) => s.trim())
         : [rawName, String(body.species ?? "custom").trim()];
 
-      const species = String(body.species ?? parsedSpecies ?? "custom").toLowerCase().replace(/\s+/g, "_");
+      const speciesRaw = String(body.species ?? parsedSpecies ?? "custom").trim() || "custom";
+      const species = speciesRaw.toLowerCase().replace(/\s+/g, "_");
+      const breedOrMorph = String(body.breed_or_morph ?? (body.species ? "" : parsedSpecies) ?? "").trim() || null;
       const habitatNotes = [body.habitat, body.cadence ? `Feeding: ${body.cadence}` : null].filter(Boolean).join(" · ");
       const dietNotes = String(body.notes ?? "").trim();
-      const weightLbs = body.weight_lbs ? Number(body.weight_lbs) : null;
+      const weightLbs = body.weight_lbs !== undefined && body.weight_lbs !== null && body.weight_lbs !== "" && Number.isFinite(Number(body.weight_lbs))
+        ? Number(body.weight_lbs)
+        : null;
+      const ageYears = body.age_years !== undefined && body.age_years !== null && body.age_years !== "" && Number.isFinite(Number(body.age_years))
+        ? Number(body.age_years)
+        : null;
 
       const userId = await resolveUserId();
       const { data: pet, error } = await supabase
@@ -207,8 +214,9 @@ Deno.serve(async (req) => {
           user_id: userId,
           name: parsedName,
           species,
-          breed_or_morph: parsedSpecies || null,
+          breed_or_morph: breedOrMorph,
           weight_lbs: weightLbs,
+          age_years: ageYears,
           habitat_notes: habitatNotes || null,
           diet_notes: dietNotes || null,
         })
@@ -237,6 +245,80 @@ Deno.serve(async (req) => {
 
       return new Response(
         JSON.stringify({ ok: true, pet, sparkyIndexed, embedResult }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    if (action === "update-pet") {
+      const petId = String(body.id ?? "").trim();
+      if (!petId) {
+        return new Response(JSON.stringify({ error: "Pet id is required" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const patch: Record<string, unknown> = {};
+      if (body.name !== undefined) {
+        const nm = String(body.name).trim();
+        if (!nm) {
+          return new Response(JSON.stringify({ error: "Pet name cannot be empty" }), {
+            status: 400,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+        patch.name = nm;
+      }
+      if (body.species !== undefined) {
+        const sp = String(body.species).trim().toLowerCase().replace(/\s+/g, "_") || "custom";
+        patch.species = sp;
+      }
+      if (body.breed_or_morph !== undefined) {
+        patch.breed_or_morph = String(body.breed_or_morph).trim() || null;
+      }
+      if (body.weight_lbs !== undefined) {
+        patch.weight_lbs = body.weight_lbs !== null && body.weight_lbs !== "" && Number.isFinite(Number(body.weight_lbs))
+          ? Number(body.weight_lbs)
+          : null;
+      }
+      if (body.age_years !== undefined) {
+        patch.age_years = body.age_years !== null && body.age_years !== "" && Number.isFinite(Number(body.age_years))
+          ? Number(body.age_years)
+          : null;
+      }
+      if (body.habitat !== undefined || body.cadence !== undefined) {
+        const habitatNotes = [body.habitat, body.cadence ? `Feeding: ${body.cadence}` : null]
+          .filter((v) => v !== undefined && v !== null && String(v).trim() !== "")
+          .join(" · ");
+        patch.habitat_notes = habitatNotes || null;
+      }
+      if (body.notes !== undefined) {
+        patch.diet_notes = String(body.notes).trim() || null;
+      }
+
+      const { data: pet, error } = await supabase
+        .from("pets")
+        .update(patch)
+        .eq("id", petId)
+        .select("*")
+        .single();
+      if (error) throw error;
+
+      let sparkyIndexed = false;
+      if (body.feedToSparky !== false) {
+        const embRes = await fetch(`${supabaseUrl}/functions/v1/embed-sparky-context`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${serviceKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ record: pet }),
+        });
+        sparkyIndexed = embRes.ok;
+      }
+
+      return new Response(
+        JSON.stringify({ ok: true, pet, sparkyIndexed }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
