@@ -271,6 +271,43 @@
       const photoStatus = document.getElementById("petPhotoStatusDesktop");
       let uploadedPhotoData = "";
 
+      const speciesPresets = {
+        "Dog": { name: "New Dog — Golden Retriever", habitat: "Indoor · Daily walks & enrichment", cadence: "2 meals/day (WSAVA RER)", notes: "AAFCO complete diet, treats <10% kcal, 30 ml/lb/day water, year-round heartworm/flea/tick prevention.", img: "../../images/breed_golden_retriever_illustration.jpg" },
+        "Cat": { name: "New Cat — Domestic Shorthair", habitat: "Indoor · Vertical perches & 2+ litter boxes", cadence: "2–3 meals/day (wet + dry)", notes: "Obligate carnivore (taurine-complete AAFCO diet), fountain hydration (~210 ml/day), zero lilies or permethrin.", img: "../../images/species_cat_tabby_illustration.jpg" },
+        "Reptiles & Amphibians": { name: "New Bearded Dragon", habitat: "4x2x2 ft · 100–110°F basking · T5 10.0 UVB", cadence: "Daily greens · Insects 2–3x/wk", notes: "80% dark leafy greens / 20% gut-loaded insects dusted with calcium + D3; solid tile/slate (no calci-sand).", img: "../../images/species_bearded_dragon_illustration.jpg" },
+        "Small Mammals & Birds": { name: "New Rabbit — Holland Lop", habitat: "60–70°F · Solid-floor 4x4 ft+ pen · Paper litter", cadence: "Unlimited hay · Daily greens", notes: "80–85% Timothy/Orchard hay, 10–15% leafy greens, ~5% plain pellets, heavy ceramic water bowl, annual RHDV2 vaccine.", img: "../../images/species_rabbit_lop_illustration.jpg" },
+        "Axolotl": { name: "New Axolotl", habitat: "60–64°F Coldwater · 20+ gal cycled tank", cadence: "Every 2–3 days", notes: "Earthworms & sinking carnivore pellets. Bare-bottom or fine sand only; 0 ppm ammonia/nitrite, no gravel or copper.", img: "../../images/species_axolotl_illustration.jpg" },
+        "Cockatiel": { name: "New Cockatiel", habitat: "65–75°F · Natural perches · 10–12h dark sleep", cadence: "Daily pellets & fresh chop", notes: "60–70% formulated pellets + dark leafy greens (<15% seeds). Zero PTFE/Teflon cookware, aerosols, avocado, or chocolate.", img: "../../images/species_cockatiel_illustration.jpg" },
+        "Leopard Gecko": { name: "New Leopard Gecko", habitat: "88–92°F warm hide · Humid moss hide", cadence: "Every 2–3 days (adults)", notes: "Gut-loaded dubia/crickets dusted with calcium (+D3 if no UVB) & multivitamin; solid slate/tile substrate.", img: "../../images/species_leopard_gecko_illustration.jpg" },
+        "Sugar Glider": { name: "New Sugar Glider", habitat: "70–80°F · Tall 24x24x36 in+ cage · Bonded pair", cadence: "Nightly BML/HPW + insects", notes: "Vet-formulated BML/HPW nectar mix + gut-loaded insects & low-oxalate produce (2:1 Ca:P ratio); zero garlic/onion/grapes.", img: "../../images/species_sugar_glider_illustration.jpg" },
+      };
+
+      const desktopSpeciesCards = document.querySelectorAll(".col-span-7 section button.rounded-xl");
+      desktopSpeciesCards.forEach((card) => {
+        card.addEventListener("click", () => {
+          const title = card.querySelector("span.font-title")?.textContent?.trim() || "Dog";
+          const preset = speciesPresets[title] || speciesPresets["Dog"];
+          desktopSpeciesCards.forEach((c) => {
+            c.classList.remove("border-2", "border-light-primary");
+            c.classList.add("border", "border-light-outline-variant");
+          });
+          card.classList.remove("border", "border-light-outline-variant");
+          card.classList.add("border-2", "border-light-primary");
+          const nameEl = document.getElementById("petNameDesktop");
+          const habEl = document.getElementById("petHabitatDesktop");
+          const cadEl = document.getElementById("petCadenceDesktop");
+          const notesEl = document.getElementById("petNotesDesktop");
+          if (nameEl) nameEl.value = preset.name;
+          if (habEl) habEl.value = preset.habitat;
+          if (cadEl) cadEl.value = preset.cadence;
+          if (notesEl) notesEl.value = preset.notes;
+          if (preset.img && photoPreview && !uploadedPhotoData) photoPreview.src = preset.img;
+          try {
+            localStorage.setItem("petkind_active_pet", JSON.stringify({ name: preset.name.split("—")[0].trim(), species: title, summary: preset.notes }));
+          } catch {}
+        });
+      });
+
       document.querySelectorAll(".desktop-breed-chip").forEach((chip) => {
         chip.addEventListener("click", () => {
           const breed = chip.getAttribute("data-breed") || "";
