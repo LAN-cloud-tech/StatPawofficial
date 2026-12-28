@@ -23,6 +23,13 @@ const RED_FLAG_TERMS = [
   "bloat",
   "collapse",
   "unconscious",
+  "antifreeze",
+  "ethylene glycol",
+  "mistletoe",
+  "holly",
+  "amaryllis",
+  "poinsettia",
+  "sago palm",
 ];
 
 /**
