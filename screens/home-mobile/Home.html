@@ -221,6 +221,7 @@
             <button type="submit" class="shrink-0 rounded-full bg-light-primary-container text-light-on-primary-container px-3.5 py-1.5 font-label text-label-sm">Log</button>
           </form>
           <p id="mobileWeightHistory" class="font-body text-body-md text-light-on-surface-variant">Latest: 64 lbs · ~916 kcal RER/day</p>
+          <div id="mobileWeightSparkline" class="flex items-center justify-between gap-3 pt-1"></div>
         </section>
 
         <!-- Exotic & Custom Animal $5 one-time Banner -->
@@ -435,6 +436,7 @@
       const bcsSel = document.getElementById("mobileBcsSelect");
       const wHist = document.getElementById("mobileWeightHistory");
       const bcsBadge = document.getElementById("mobileBcsRerBadge");
+      const wSpark = document.getElementById("mobileWeightSparkline");
       const renderWeightLog = () => {
         try {
           const logs = JSON.parse(localStorage.getItem("petkind_weight_logs") || "[]");
@@ -442,6 +444,22 @@
             const latest = logs[0];
             wHist.textContent = `Latest: ${latest.lbs} lbs · ${latest.bcs} · ~${latest.rer} kcal RER/day (${logs.length} logged)`;
             if (bcsBadge) bcsBadge.textContent = `WSAVA ${latest.bcs.split(" ")[0]}`;
+          }
+          if (wSpark && logs.length > 0) {
+            const pts = logs.slice(0, 8).reverse().map((l) => Number(l.lbs));
+            const min = Math.min(...pts);
+            const max = Math.max(...pts);
+            const span = Math.max(0.5, max - min);
+            const w = 140, h = 28, pad = 4;
+            const coords = pts.map((v, i) => {
+              const x = pts.length === 1 ? w / 2 : pad + (i / (pts.length - 1)) * (w - pad * 2);
+              const y = h - pad - ((v - min) / span) * (h - pad * 2);
+              return [Math.round(x * 10) / 10, Math.round(y * 10) / 10];
+            });
+            const poly = coords.map((c) => c.join(",")).join(" ");
+            const dots = coords.map((c) => `<circle cx="${c[0]}" cy="${c[1]}" r="2.5" fill="currentColor" />`).join("");
+            const delta = pts.length > 1 ? `${pts[0]} → ${pts[pts.length - 1]} lbs` : `${pts[0]} lbs`;
+            wSpark.innerHTML = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" class="text-light-primary shrink-0" aria-label="Weight trend sparkline">${pts.length > 1 ? `<polyline fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${poly}" />` : ""}${dots}</svg><span class="font-mono text-mono-md text-light-on-surface-variant tabular-nums">${delta}</span>`;
           }
         } catch {}
       };
@@ -477,6 +495,26 @@
         } catch {}
       });
       renderWeightLog();
+      try {
+        const existing = JSON.parse(localStorage.getItem("petkind_weight_logs") || "[]");
+        if (existing.length === 0) {
+          const userId = localStorage.getItem("petkind_user_id") || "demo-user";
+          fetch(PETS_ENDPOINT, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "list-weights", userId }),
+          })
+            .then((r) => r.json())
+            .then((d) => {
+              if (Array.isArray(d.logs) && d.logs.length > 0) {
+                const mapped = d.logs.map((l) => ({ lbs: Number(l.weight_lbs), bcs: l.bcs || "4-5/9 (Ideal)", rer: l.rer_kcal || Math.round(70 * Math.pow(Number(l.weight_lbs) / 2.20462, 0.75)), date: new Date(l.logged_at).toLocaleDateString() }));
+                localStorage.setItem("petkind_weight_logs", JSON.stringify(mapped.slice(0, 20)));
+                renderWeightLog();
+              }
+            })
+            .catch(() => {});
+        }
+      } catch {}
     })();
   </script>
 </body>
