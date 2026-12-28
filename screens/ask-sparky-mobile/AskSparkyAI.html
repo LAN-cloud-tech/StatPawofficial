@@ -242,6 +242,10 @@
       document.querySelectorAll(".sparky-chip").forEach((btn) => {
         btn.addEventListener("click", () => sendMessage(btn.textContent));
       });
+      try {
+        const q = new URLSearchParams(window.location.search).get("q");
+        if (q && q.trim()) sendMessage(q.trim());
+      } catch {}
     })();
   </script>
 </body>
