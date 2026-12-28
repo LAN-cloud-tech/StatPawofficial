@@ -381,6 +381,8 @@
 
           if (q) {
             match = text.includes(q);
+          } else if (currentFilter === "cat:exotic") {
+            match = cat !== "dogs-cats";
           } else if (currentFilter.startsWith("cat:")) {
             match = cat === currentFilter.slice(4);
           } else if (currentFilter !== "all") {
@@ -440,6 +442,8 @@
 
           if (key === "dog" || key === "cat") {
             setCategoryFilter("cat:dogs-cats");
+          } else if (key === "exotic") {
+            setCategoryFilter("cat:exotic");
           } else if (key === "all") {
             showAll = true;
             setCategoryFilter("all");
