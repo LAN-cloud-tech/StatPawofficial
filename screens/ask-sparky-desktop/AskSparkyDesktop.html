@@ -138,8 +138,13 @@
           </div>
 
           <div class="pt-2 border-t border-light-outline-variant flex items-center gap-3">
-            <input id="sparky-input" type="text" placeholder="Ask Sparky about any pet, diet, or symptom..." class="flex-1 rounded-full bg-light-surface border border-light-outline-variant px-4 py-2.5 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary" />
-            <button id="sparky-send" type="button" class="inline-flex items-center gap-2 rounded-full bg-light-primary-container hover:bg-light-primary text-light-on-primary-container px-5 py-2.5 font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <input id="sparky-photo-input" type="file" accept="image/*" class="hidden" />
+            <button id="sparky-photo-btn" type="button" aria-label="Scan plant, food label, or pet photo" class="inline-flex items-center gap-1.5 rounded-full bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant text-light-on-surface px-3.5 py-2.5 font-label text-label-sm shrink-0">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">photo_camera</span>
+              <span>Scan Photo</span>
+            </button>
+            <input id="sparky-input" type="text" placeholder="Ask Sparky or scan a label/plant..." class="flex-1 min-w-0 rounded-full bg-light-surface border border-light-outline-variant px-4 py-2.5 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary" />
+            <button id="sparky-send" type="button" class="inline-flex items-center gap-2 rounded-full bg-light-primary-container hover:bg-light-primary text-light-on-primary-container px-5 py-2.5 font-label text-label-lg shrink-0 transition-colors duration-state-change ease-state-change">
               <span data-design-text-token="label-lg">Send</span>
             </button>
           </div>
@@ -205,18 +210,22 @@
         return div;
       }
 
-      async function sendMessage(rawText) {
+      async function sendMessage(rawText, imgData) {
         const text = (typeof rawText === "string" ? rawText : input.value).trim();
-        if (!text) return;
+        if (!text && !imgData) return;
         if (typeof rawText !== "string") input.value = "";
         sendBtn.disabled = true;
-        appendUserBubble(text);
+        appendUserBubble(imgData ? `📷 [Photo attached] ${text || "Scan this label/plant for pet safety"}` : text);
         const loading = appendSparkyBubble("Checking WSAVA, ASPCA 2025 & ARAV guides...", "Sparky · Thinking", false);
         try {
           const res = await fetch(ENDPOINT, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ message: text, petContext: PET_CTX }),
+            body: JSON.stringify({
+              message: text || "Inspect this photo for pet safety, toxic ingredients, or husbandry issues.",
+              petContext: PET_CTX,
+              ...(imgData ? { imageBase64: imgData.b64, imageMimeType: imgData.mime } : {}),
+            }),
           });
           const data = await res.json();
           loading.remove();
@@ -231,6 +240,22 @@
           sendBtn.disabled = false;
         }
       }
+
+      const photoBtn = document.getElementById("sparky-photo-btn");
+      const photoInput = document.getElementById("sparky-photo-input");
+      photoBtn?.addEventListener("click", () => photoInput?.click());
+      photoInput?.addEventListener("change", () => {
+        const file = photoInput.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const res = String(reader.result || "");
+          const b64 = res.split(",")[1];
+          if (b64) sendMessage(input.value.trim(), { b64, mime: file.type || "image/jpeg" });
+        };
+        reader.readAsDataURL(file);
+        photoInput.value = "";
+      });
 
       document.querySelectorAll(".sparky-chip").forEach((chip) => {
         chip.addEventListener("click", () => {
