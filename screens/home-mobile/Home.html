@@ -205,6 +205,24 @@
           </div>
         </section>
 
+        <!-- Weight & BCS Trend Tracker -->
+        <section aria-labelledby="mobile-bcs-heading" class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-4 flex flex-col gap-2.5 shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <h2 id="mobile-bcs-heading" class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Weight &amp; BCS Log</h2>
+            <span id="mobileBcsRerBadge" class="font-mono text-mono-md text-light-primary tabular-nums">WSAVA BCS 4–5/9</span>
+          </div>
+          <form id="mobileWeightForm" class="flex items-center gap-2">
+            <input id="mobileWeightInput" type="number" min="0.1" step="0.1" placeholder="lbs" value="64" class="w-20 rounded-md bg-light-surface border border-light-outline-variant px-2.5 py-1.5 font-mono text-mono-md text-light-on-surface" />
+            <select id="mobileBcsSelect" class="flex-1 min-w-0 rounded-md bg-light-surface border border-light-outline-variant px-2.5 py-1.5 font-body text-body-md text-light-on-surface">
+              <option value="4-5/9 (Ideal)">BCS 4–5/9 (Ideal)</option>
+              <option value="6-7/9 (Overweight)">BCS 6–7/9 (Overweight)</option>
+              <option value="2-3/9 (Underweight)">BCS 2–3/9 (Underweight)</option>
+            </select>
+            <button type="submit" class="shrink-0 rounded-full bg-light-primary-container text-light-on-primary-container px-3.5 py-1.5 font-label text-label-sm">Log</button>
+          </form>
+          <p id="mobileWeightHistory" class="font-body text-body-md text-light-on-surface-variant">Latest: 64 lbs · ~916 kcal RER/day</p>
+        </section>
+
         <!-- Exotic & Custom Animal $5 one-time Banner -->
         <article
           data-component-id="card-action"
@@ -412,6 +430,37 @@
           })
           .catch(() => {});
       }
+      const wForm = document.getElementById("mobileWeightForm");
+      const wInput = document.getElementById("mobileWeightInput");
+      const bcsSel = document.getElementById("mobileBcsSelect");
+      const wHist = document.getElementById("mobileWeightHistory");
+      const bcsBadge = document.getElementById("mobileBcsRerBadge");
+      const renderWeightLog = () => {
+        try {
+          const logs = JSON.parse(localStorage.getItem("petkind_weight_logs") || "[]");
+          if (logs.length && wHist) {
+            const latest = logs[0];
+            wHist.textContent = `Latest: ${latest.lbs} lbs · ${latest.bcs} · ~${latest.rer} kcal RER/day (${logs.length} logged)`;
+            if (bcsBadge) bcsBadge.textContent = `WSAVA ${latest.bcs.split(" ")[0]}`;
+          }
+        } catch {}
+      };
+      wForm?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const lbs = Math.max(0.1, Number(wInput?.value || 64));
+        const bcs = bcsSel?.value || "4-5/9 (Ideal)";
+        const rer = Math.round(70 * Math.pow(lbs / 2.20462, 0.75));
+        try {
+          const logs = JSON.parse(localStorage.getItem("petkind_weight_logs") || "[]");
+          logs.unshift({ lbs, bcs, rer, date: new Date().toLocaleDateString() });
+          localStorage.setItem("petkind_weight_logs", JSON.stringify(logs.slice(0, 20)));
+          const active = JSON.parse(localStorage.getItem("petkind_active_pet") || "{}");
+          active.weight_lbs = lbs;
+          localStorage.setItem("petkind_active_pet", JSON.stringify(active));
+        } catch {}
+        renderWeightLog();
+      });
+      renderWeightLog();
     })();
   </script>
 </body>
