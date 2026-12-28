@@ -411,6 +411,22 @@
           localStorage.setItem("petkind_active_pet", JSON.stringify(active));
         } catch {}
         renderWeightLog();
+        try {
+          const active = JSON.parse(localStorage.getItem("petkind_active_pet") || "{}");
+          const userId = localStorage.getItem("petkind_user_id") || "demo-user";
+          fetch(PETS_ENDPOINT, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "log-weight",
+              userId,
+              petName: active.name || "Primary Pet",
+              weightLbs: lbs,
+              bcs,
+              rerKcal: rer,
+            }),
+          }).catch(() => {});
+        } catch {}
       });
       renderWeightLog();
     })();
