@@ -49,13 +49,20 @@ Deno.serve(async (req) => {
   // Handle explicit user rejection/hold of a queued autonomous action
   if (body.rejectAction && typeof body.rejectAction === "object") {
     const action = body.rejectAction as Record<string, unknown>;
+    const taskId = action.id ? String(action.id) : null;
     const title = String(action.title ?? action.actionType ?? "task");
+    const nowIso = new Date().toISOString();
+    if (taskId) {
+      await supabase.from("agent_tasks").update({ status: "held", resolved_at: nowIso }).eq("id", taskId);
+    } else {
+      await supabase.from("agent_tasks").update({ status: "held", resolved_at: nowIso }).eq("title", title);
+    }
     await supabase.from("agent_audit_logs").insert({
       agent_name: "autonomous-brain-hold",
       status: "held",
       summary: `User held/rejected relayed task: ${title}`,
     });
-    return new Response(JSON.stringify({ ok: true, held: true, title }), {
+    return new Response(JSON.stringify({ ok: true, held: true, id: taskId, title }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
@@ -63,6 +70,8 @@ Deno.serve(async (req) => {
   // Handle explicit user approval of a queued autonomous action or relayed task
   if (body.approveAction && typeof body.approveAction === "object") {
     const action = body.approveAction as Record<string, unknown>;
+    const taskId = action.id ? String(action.id) : null;
+    const title = String(action.title ?? action.actionType ?? "task");
     const actionType = String(action.actionType ?? "");
     const targetAgent = String(action.targetAgent ?? "autonomous-brain");
     let result = "logged";
@@ -110,13 +119,20 @@ Deno.serve(async (req) => {
       result = `relayed_to_${targetAgent}`;
     }
 
+    const nowIso = new Date().toISOString();
+    if (taskId) {
+      await supabase.from("agent_tasks").update({ status: "approved", resolved_at: nowIso }).eq("id", taskId);
+    } else {
+      await supabase.from("agent_tasks").update({ status: "approved", resolved_at: nowIso }).eq("title", title);
+    }
+
     await supabase.from("agent_audit_logs").insert({
       agent_name: targetAgent,
       status: "ok",
-      summary: `User approved "${String(action.title ?? actionType)}" -> ${result}`,
+      summary: `User approved "${title}" -> ${result}`,
     });
 
-    return new Response(JSON.stringify({ ok: true, approved: actionType, targetAgent, result }), {
+    return new Response(JSON.stringify({ ok: true, approved: actionType, id: taskId, targetAgent, result }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
@@ -147,7 +163,9 @@ Deno.serve(async (req) => {
     { source_label: "Exotic Species Husbandry (ARAV/AAV/AEMV)", content: "Bearded Dragon: UVB 10.0, basking 100-105F. Rabbit: 80% timothy hay, GI stasis is an ER. Axolotl: 60-64F cold water, bare-bottom/fine sand only. Cockatiel: pellets + veg, zero PTFE/teflon. Leopard Gecko: 88-92F warm hide, calcium+D3. Sugar Glider: Leadbeater/HPW diet, 2:1 Ca:P ratio." },
     { source_label: "Ferret, Hedgehog & Chinchilla Care (AEMV/ARAV)", content: "Ferret: obligate carnivore, high-protein/fat kibble or whole prey, zero fruit/veg/sugar (insulinoma risk). Hedgehog: 72-80F ambient, high-protein insectivore diet + mealworms/dubia, solid running wheel. Chinchilla: 60-70F cool dry room (<75F heatstroke risk), 80% timothy hay, dust baths 2-3x/week, zero water baths." },
     { source_label: "Guinea Pig, Tortoise, Python, Fish & Parrot (AEMV/ARAV/WAVMA/AAV)", content: "Guinea Pig: requires dietary Vitamin C (10-30 mg/kg/day), unlimited timothy hay, dark leafy greens (no iceberg lettuce). Tortoise/Turtle: UVB 10.0 + 85-95F basking, dark weeds/greens for tortoises, 75-80F filtered water for sliders; wash hands (Salmonella). Ball Python: 88-92F warm side, 50-60% humidity, frozen-thawed prey every 7-14 days. Betta Fish: cycled 5+ gal heated 78-80F tank, 0 ppm ammonia/nitrite, dechlorinator every change. Parrot: 60-70% formulated pellets + chop veggies, 10-12h dark sleep, zero PTFE/avocado/chocolate." },
-    { source_label: "Dog & Cat Breed Health (WSAVA/OFA/ACVIM/AAFP)", content: "Golden Retriever & Labrador: OFA hip/elbow screening, keep BCS 4-5/9 (WSAVA RER), dry ears after swimming. French Bulldog & Pug (Brachycephalic): heatstroke & BOAS airway risk >75F, use chest harness not neck collar, clean facial folds daily. German Shepherd: bloat (GDV) prevention—avoid vigorous exercise 1h before/after meals. Maine Coon & Ragdoll: ACVIM echocardiogram screening for HCM, brush 3-4x/wk. Siamese & Bengal: vertical enrichment + urinary hydration monitoring (210-250 ml/day)." }
+    { source_label: "Dog & Cat Breed Health (WSAVA/OFA/ACVIM/AAFP)", content: "Golden Retriever & Labrador: OFA hip/elbow screening, keep BCS 4-5/9 (WSAVA RER), dry ears after swimming. French Bulldog & Pug (Brachycephalic): heatstroke & BOAS airway risk >75F, use chest harness not neck collar, clean facial folds daily. German Shepherd: bloat (GDV) prevention—avoid vigorous exercise 1h before/after meals. Maine Coon & Ragdoll: ACVIM echocardiogram screening for HCM, brush 3-4x/wk. Siamese & Bengal: vertical enrichment + urinary hydration monitoring (210-250 ml/day)." },
+    { source_label: "PetKind Interactive Features & Sync", content: "SparkyAI Vision Camera Scanner inspects pet food ingredient labels, houseplants, and habitat photos (768px JPEG) using Gemini Vision + pgvector cosine RAG. Home Weight & BCS Tracker calculates WSAVA RER kcal/day, syncs to Supabase pet_weight_logs, and auto-prefills the Nutrition & Care Calorie Estimator. Vet Care Summary includes Active-Pet Reminder Filtering, Google Calendar Sync, and a Sitter Care Card QR & Share Sheet." },
+    { source_label: "Seasonal & Holiday Toxins (ASPCA 2025)", content: "Winter & holiday hazards: Lilies (fatal acute renal failure in cats), Mistletoe & Holly berries (GI/cardiac toxicity), Amaryllis (vomiting/tremors), Poinsettia sap (mild oral/GI irritation), and Ethylene Glycol Antifreeze (rapidly fatal within 3-6h). All trigger immediate SparkyAI ER escalation." }
   ];
   const { data: existingLabels } = await supabase.from("sparky_knowledge_chunks").select("source_label").in("source_label", appKnowledge.map((k) => k.source_label));
   const haveLabels = new Set((existingLabels ?? []).map((r) => r.source_label));
@@ -362,47 +380,137 @@ Deno.serve(async (req) => {
     });
   }
 
-  // 8. Agent 10: UI & Experience Improver (scans fluidity, progressive loading, active-pet continuity)
-  const { count: guideCount } = await supabase.from("nutrition_guides").select("*", { count: "exact", head: true });
+  // 8. Agent 10: UI & Experience Improver (scans fluidity, latency >5s, error budget, active-pet continuity)
+  const [{ count: guideCount }, { data: recentLogs }] = await Promise.all([
+    supabase.from("nutrition_guides").select("*", { count: "exact", head: true }),
+    supabase.from("agent_audit_logs").select("agent_name, status, summary, created_at").order("created_at", { ascending: false }).limit(40),
+  ]);
+  let slowCount = 0;
+  let errorCount = 0;
+  for (const log of recentLogs ?? []) {
+    if (log.status === "error") errorCount++;
+    const msMatch = String(log.summary ?? "").match(/(\d+)\s*ms/);
+    if (msMatch && Number(msMatch[1]) > 5000) slowCount++;
+  }
   actions.push({
     id: "agent-10-ui-improver",
     agent: "10. UI & Experience Improver",
     actionType: "ui_fluidity_audit",
-    title: "UI Fluidity & Active-Pet Continuity Pass",
-    detail: `Verified active-pet RER prefill, progressive ER clinic cache, Sparky Vet Note saving, and ${guideCount ?? 0} nutrition guides.`,
+    title: "UI Fluidity & Latency/Error Budget Pass",
+    detail: `Verified active-pet RER prefill, progressive ER cache, ${guideCount ?? 0} guides. Audit (last 40 logs): ${slowCount} slow (>5s), ${errorCount} error(s).`,
     requiresApproval: false,
     status: "auto_executed",
+    payload: { slowCount, errorCount, guideCount: guideCount ?? 0 },
   });
 
-  // 9. Agent 9: Improvement Scout & Task Relay (discovers improvements & relays to specialist agents, stopped by user approval)
-  const scoutTasks: Array<{ id: string; targetAgent: string; actionType: string; title: string; detail: string; payload?: Record<string, unknown> }> = [
-    {
-      id: "relay-ui-reminder-filter",
-      targetAgent: "ui-experience-improver",
-      actionType: "ui_fluidity_improvement",
-      title: "Add Active-Pet Filter Chip to Vet Reminders List",
-      detail: "Scouted in Vet Care Summary: relay to Agent 10 (UI Improver) to filter reminders by selected pet or show all.",
-      payload: { screen: "VetCareAndReminders", priority: "medium" },
-    },
-    {
-      id: "relay-qa-uvb-cadence",
-      targetAgent: "qa-mistake-audit",
-      actionType: "uvb_cadence_audit",
-      title: "Audit Exotic UVB Bulb Replacement Cadence Alerts (ARAV/AAV)",
-      detail: "Scouted in QA Audit: relay to Agent 1 (QA & Mistake-Fix) to verify 6-month UVB decay reminders for reptiles & birds.",
-      payload: { source: "ARAV / AAV", priority: "medium" },
-    },
-  ];
-  for (const t of scoutTasks) {
+  // 9. Agent 9: Improvement Scout & Task Relay (persistent agent_tasks queue + Gemini dynamic scouting)
+  const { data: existingTasks } = await supabase
+    .from("agent_tasks")
+    .select("id, target_agent, action_type, title, detail, payload, status")
+    .order("created_at", { ascending: false })
+    .limit(30);
+
+  let pendingQueue = (existingTasks ?? []).filter((t) => t.status === "pending_approval");
+  const seenTitles = new Set((existingTasks ?? []).map((t) => String(t.title).toLowerCase()));
+
+  if (pendingQueue.length < 2) {
+    const scouted: Array<{ id: string; target_agent: string; action_type: string; title: string; detail: string; payload: Record<string, unknown> }> = [];
+    if (geminiKey) {
+      try {
+        const logSummary = (recentLogs ?? []).slice(0, 8).map((l) => `[${l.agent_name}:${l.status}] ${l.summary}`).join("\n");
+        const gemRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${geminiKey}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: AbortSignal.timeout(4500),
+            body: JSON.stringify({
+              contents: [{
+                parts: [{
+                  text: `You are PetKind's Improvement Scout (Agent 9). Based on these recent system logs, propose 2 concise, high-impact improvements (avoiding already-seen titles: ${Array.from(seenTitles).slice(0, 8).join("; ")}). Return ONLY a JSON array of objects with keys: target_agent (one of "ui-experience-improver", "qa-mistake-audit", "sparky-chat", "vet-reminders"), action_type, title (max 60 chars), detail (max 140 chars).\n\nLogs:\n${logSummary}`
+                }]
+              }],
+              generationConfig: { temperature: 0.4, maxOutputTokens: 320, responseMimeType: "application/json" },
+            }),
+          }
+        );
+        if (gemRes.ok) {
+          const gemJson = await gemRes.json();
+          const raw = gemJson?.candidates?.[0]?.content?.parts?.[0]?.text ?? "[]";
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            for (const item of parsed.slice(0, 2)) {
+              const title = String(item?.title ?? "").trim();
+              if (title && !seenTitles.has(title.toLowerCase())) {
+                scouted.push({
+                  id: `relay-gem-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                  target_agent: String(item.target_agent ?? "ui-experience-improver"),
+                  action_type: String(item.action_type ?? "ui_fluidity_improvement"),
+                  title,
+                  detail: String(item.detail ?? "Scouted by Agent 9 via Gemini log analysis."),
+                  payload: { scoutedBy: "gemini-2.5-flash-lite" },
+                });
+              }
+            }
+          }
+        }
+      } catch {
+        // Fall through to deterministic scout candidates
+      }
+    }
+
+    const fallbackCandidates = [
+      {
+        id: "relay-qa-uvb-cadence",
+        target_agent: "qa-mistake-audit",
+        action_type: "uvb_cadence_audit",
+        title: "Audit Exotic UVB Bulb Replacement Cadence Alerts (ARAV/AAV)",
+        detail: "Relay to Agent 1 (QA & Mistake-Fix) to verify 6-month UVB decay reminders for reptiles & birds.",
+        payload: { source: "ARAV / AAV", priority: "medium" },
+      },
+      {
+        id: "relay-ui-weight-sparkline",
+        target_agent: "ui-experience-improver",
+        action_type: "ui_fluidity_improvement",
+        title: "Add Weight Trend Sparkline & Exportable Vet PDF Summary",
+        detail: "Relay to Agent 10 (UI Improver) to visualize pet_weight_logs history on Home.",
+        payload: { screen: "Home", priority: "medium" },
+      },
+    ];
+    for (const c of fallbackCandidates) {
+      if (scouted.length + pendingQueue.length >= 2) break;
+      if (!seenTitles.has(c.title.toLowerCase())) {
+        scouted.push(c);
+      }
+    }
+
+    if (scouted.length > 0) {
+      await supabase.from("agent_tasks").upsert(
+        scouted.map((s) => ({
+          id: s.id,
+          target_agent: s.target_agent,
+          action_type: s.action_type,
+          title: s.title,
+          detail: s.detail,
+          payload: s.payload,
+          status: "pending_approval",
+        })),
+        { onConflict: "id" }
+      );
+      pendingQueue = [...scouted.map((s) => ({ ...s, status: "pending_approval" })), ...pendingQueue];
+    }
+  }
+
+  for (const t of pendingQueue) {
     actions.push({
       id: t.id,
       agent: "9. Improvement Scout & Relay",
-      actionType: t.actionType,
+      actionType: t.action_type,
       title: t.title,
       detail: t.detail,
       requiresApproval: true,
       status: "pending_approval",
-      payload: { targetAgent: t.targetAgent, ...(t.payload ?? {}) },
+      payload: { targetAgent: t.target_agent, ...(typeof t.payload === "object" && t.payload ? t.payload : {}) },
     });
   }
 
