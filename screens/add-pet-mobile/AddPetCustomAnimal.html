@@ -352,10 +352,22 @@
           if (data.ok) {
             try {
               const shortName = (petName || "Pet").split("—")[0].trim();
-              localStorage.setItem("petkind_active_pet", JSON.stringify({ name: shortName, species: document.getElementById("petHabitatInput")?.value || "pet", summary: document.getElementById("petNotesInput")?.value || "" }));
+              const parsedSpecies = petName.includes("—") ? petName.split("—")[1].trim() : (data.pet?.breed_or_morph || data.pet?.species || "Custom Exotic");
+              localStorage.setItem("petkind_active_pet", JSON.stringify({
+                id: data.pet?.id || null,
+                name: shortName,
+                species: parsedSpecies,
+                habitat: document.getElementById("petHabitatInput")?.value || "",
+                cadence: document.getElementById("petCadenceInput")?.value || "",
+                summary: document.getElementById("petNotesInput")?.value || "",
+              }));
             } catch {}
-            if (!document.getElementById("openCareAfterSave")) {
-              btn.insertAdjacentHTML("afterend", '<a id="openCareAfterSave" href="../nutrition-care-mobile/NutritionAndCare.html" class="mt-2 inline-flex items-center justify-center gap-1.5 w-full rounded-full bg-light-surface-container-low border border-light-outline-variant px-4 py-2 font-label text-label-sm text-light-primary">Open Care Guide &rarr;</a>');
+            const petQuery = encodeURIComponent(data.pet?.species || (petName.includes("—") ? petName.split("—")[1].trim() : petName));
+            const existingLink = document.getElementById("openCareAfterSave");
+            if (existingLink) {
+              existingLink.href = `../nutrition-care-mobile/NutritionAndCare.html?pet=${petQuery}`;
+            } else {
+              btn.insertAdjacentHTML("afterend", `<a id="openCareAfterSave" href="../nutrition-care-mobile/NutritionAndCare.html?pet=${petQuery}" class="mt-2 inline-flex items-center justify-center gap-1.5 w-full rounded-full bg-light-surface-container-low border border-light-outline-variant px-4 py-2 font-label text-label-sm text-light-primary">Open Dedicated Care Page &rarr;</a>`);
             }
           }
           label.textContent = data.ok
