@@ -87,6 +87,55 @@
       </header>
 
       <main class="p-8 max-w-6xl w-full mx-auto flex flex-col gap-6">
+        <!-- Dedicated Full Pet Care Page (Shown when a pet/species is selected or ?pet= is passed) -->
+        <section id="desktopPetDetailPage" hidden aria-label="Dedicated pet care page" class="flex flex-col gap-6">
+          <div class="flex items-center justify-between gap-4">
+            <button id="desktopBackToLibraryBtn" type="button" class="inline-flex items-center gap-2 rounded-full bg-light-surface-container-lowest border border-light-outline-variant px-4 py-2 font-label text-label-lg text-light-primary hover:bg-light-surface-container-low">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+              <span>Back to All Species &amp; Guides</span>
+            </button>
+            <div class="flex items-center gap-2">
+              <span id="desktopDetailCategoryBadge" class="rounded-full bg-light-surface-container px-3 py-1 font-label text-label-sm text-light-on-surface-variant">Care Profile</span>
+              <span id="desktopDetailSafetyBadge" class="rounded-full bg-success text-on-success px-3 py-1 font-label text-label-sm">Verified</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-12 gap-6 items-start">
+            <div class="col-span-5 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant overflow-hidden shadow-sm">
+              <img id="desktopDetailHeroImg" src="../../images/species_rabbit_lop_illustration.jpg" alt="Pet species illustration" class="w-full h-72 object-cover" />
+              <div class="p-5 flex flex-col gap-2">
+                <h2 id="desktopDetailTitle" class="font-headline text-headline-md text-light-on-surface capitalize">Species Care Guide</h2>
+                <p id="desktopDetailTopic" class="font-title text-title-md text-light-primary">Complete Veterinary &amp; Husbandry Reference</p>
+                <div class="pt-3 mt-2 border-t border-light-outline-variant flex flex-col gap-1">
+                  <span class="font-label text-label-sm text-light-on-surface">Credited Sources</span>
+                  <p id="desktopDetailSourceCredit" class="font-body text-body-md text-light-primary"></p>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-span-7 flex flex-col gap-4">
+              <div id="desktopDetailCustomBox" hidden class="rounded-xl bg-light-primary-container/30 border border-light-primary/30 p-5 flex flex-col gap-2">
+                <h3 class="font-title text-title-lg text-light-on-surface">Your Custom Pet Profile</h3>
+                <p id="desktopDetailCustomHabitat" class="font-body text-body-md text-light-on-surface-variant"></p>
+                <p id="desktopDetailCustomDiet" class="font-body text-body-md text-light-on-surface-variant"></p>
+              </div>
+
+              <div class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-5 flex flex-col gap-3 shadow-sm">
+                <h3 class="font-title text-title-lg text-light-on-surface">Full Fact-Checked Care Protocol</h3>
+                <p id="desktopDetailFullSummary" class="font-body text-body-md text-light-on-surface-variant leading-relaxed text-pretty"></p>
+                <div id="desktopDetailKeyPoints" class="grid grid-cols-1 gap-2.5 pt-3 border-t border-light-outline-variant"></div>
+              </div>
+
+              <div class="flex items-center gap-3">
+                <a href="../ask-sparky-desktop/AskSparkyDesktop.html" class="inline-flex items-center justify-center gap-2 rounded-full bg-light-primary text-light-on-primary px-5 py-2.5 font-label text-label-lg">Ask SparkyAI &rarr;</a>
+                <a href="../vet-summary-desktop/VetCareAndRemindersDesktop.html" class="inline-flex items-center justify-center gap-2 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface px-5 py-2.5 font-label text-label-lg">Vet Reminders &rarr;</a>
+                <a href="../emergency-triage-desktop/EmergencyTriageDesktop.html" class="inline-flex items-center justify-center gap-2 rounded-full bg-light-error-container text-light-on-error-container px-5 py-2.5 font-label text-label-lg">Emergency Help &rarr;</a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div id="desktopCareLibraryMain" class="flex flex-col gap-6">
         <!-- Species Filter Tabs -->
         <div id="desktopTopTabs" role="tablist" aria-label="Species nutrition guides" class="flex items-center gap-2">
           <button type="button" role="tab" aria-selected="true" data-tab="dog" class="desktop-top-tab rounded-full bg-light-primary-container text-light-on-primary-container px-4 py-1.5 font-label text-label-lg">Dog · Free</button>
@@ -292,6 +341,7 @@
             <a href="../vet-summary-desktop/VetCareAndRemindersDesktop.html" class="rounded-lg bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant p-3 font-label text-label-sm text-light-on-surface">Google Calendar Sync &rarr;</a>
           </div>
         </section>
+        </div>
       </main>
     </div>
   </div>
@@ -449,65 +499,180 @@
 
       searchInput?.addEventListener("input", renderVisibility);
 
-      fetch("https://ocbwsdhpccpeovhpnqus.supabase.co/functions/v1/pet-records", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "list-guides" }),
-      })
-        .then((r) => r.json())
-        .then((data) => {
-          if (!data.ok || !Array.isArray(data.guides) || !grid) return;
-          const imgMap = {
-            dog: "../../images/breed_golden_retriever_illustration.jpg",
-            "golden retriever": "../../images/breed_golden_retriever_illustration.jpg",
-            "french bulldog": "../../images/breed_french_bulldog_illustration.jpg",
-            "german shepherd": "../../images/breed_german_shepherd_illustration.jpg",
-            cat: "../../images/species_cat_tabby_illustration.jpg",
-            "maine coon": "../../images/breed_maine_coon_illustration.jpg",
-            siamese: "../../images/breed_siamese_illustration.jpg",
-            "bearded dragon": "../../images/species_bearded_dragon_illustration.jpg",
-            rabbit: "../../images/species_rabbit_lop_illustration.jpg",
-            axolotl: "../../images/species_axolotl_illustration.jpg",
-            cockatiel: "../../images/species_cockatiel_illustration.jpg",
-            "leopard gecko": "../../images/species_leopard_gecko_illustration.jpg",
-            "sugar glider": "../../images/species_sugar_glider_illustration.jpg",
-            ferret: "../../images/species_ferret_illustration.jpg",
-            hedgehog: "../../images/species_hedgehog_illustration.jpg",
-            chinchilla: "../../images/species_chinchilla_illustration.jpg",
-            "guinea pig": "../../images/species_guinea_pig_illustration.jpg",
-            tortoise: "../../images/species_turtle_tortoise_illustration.jpg",
-            turtle: "../../images/species_turtle_tortoise_illustration.jpg",
-            "ball python": "../../images/species_snake_python_illustration.jpg",
-            snake: "../../images/species_snake_python_illustration.jpg",
-            "betta fish": "../../images/species_fish_aquatic_illustration.jpg",
-            fish: "../../images/species_fish_aquatic_illustration.jpg",
-            parrot: "../../images/species_parrot_macaw_illustration.jpg",
-            macaw: "../../images/species_parrot_macaw_illustration.jpg",
-            "hermit crab": "../../images/species_hermit_crab_illustration.jpg",
-            tarantula: "../../images/species_tarantula_illustration.jpg",
-            "jumping spider": "../../images/species_jumping_spider_illustration.jpg",
-            "crested gecko": "../../images/species_crested_gecko_illustration.jpg",
-            "pacman frog": "../../images/species_pacman_frog_illustration.jpg",
-            "blue tongued skink": "../../images/species_blue_tongued_skink_illustration.jpg",
-            degu: "../../images/species_degu_illustration.jpg",
-            "fancy rat": "../../images/species_fancy_rat_illustration.jpg",
-          };
-          const shown = new Set(["axolotl", "cockatiel", "leopard gecko", "sugar glider"]);
-          data.guides.forEach((g) => {
+      const imgMap = {
+        dog: "../../images/breed_golden_retriever_illustration.jpg",
+        "golden retriever": "../../images/breed_golden_retriever_illustration.jpg",
+        "french bulldog": "../../images/breed_french_bulldog_illustration.jpg",
+        "german shepherd": "../../images/breed_german_shepherd_illustration.jpg",
+        cat: "../../images/species_cat_tabby_illustration.jpg",
+        "maine coon": "../../images/breed_maine_coon_illustration.jpg",
+        siamese: "../../images/breed_siamese_illustration.jpg",
+        "bearded dragon": "../../images/species_bearded_dragon_illustration.jpg",
+        rabbit: "../../images/species_rabbit_lop_illustration.jpg",
+        axolotl: "../../images/species_axolotl_illustration.jpg",
+        cockatiel: "../../images/species_cockatiel_illustration.jpg",
+        "leopard gecko": "../../images/species_leopard_gecko_illustration.jpg",
+        "sugar glider": "../../images/species_sugar_glider_illustration.jpg",
+        ferret: "../../images/species_ferret_illustration.jpg",
+        hedgehog: "../../images/species_hedgehog_illustration.jpg",
+        chinchilla: "../../images/species_chinchilla_illustration.jpg",
+        "guinea pig": "../../images/species_guinea_pig_illustration.jpg",
+        tortoise: "../../images/species_turtle_tortoise_illustration.jpg",
+        turtle: "../../images/species_turtle_tortoise_illustration.jpg",
+        "ball python": "../../images/species_snake_python_illustration.jpg",
+        snake: "../../images/species_snake_python_illustration.jpg",
+        "betta fish": "../../images/species_fish_aquatic_illustration.jpg",
+        fish: "../../images/species_fish_aquatic_illustration.jpg",
+        parrot: "../../images/species_parrot_macaw_illustration.jpg",
+        macaw: "../../images/species_parrot_macaw_illustration.jpg",
+        "hermit crab": "../../images/species_hermit_crab_illustration.jpg",
+        tarantula: "../../images/species_tarantula_illustration.jpg",
+        "jumping spider": "../../images/species_jumping_spider_illustration.jpg",
+        "crested gecko": "../../images/species_crested_gecko_illustration.jpg",
+        "pacman frog": "../../images/species_pacman_frog_illustration.jpg",
+        "blue tongued skink": "../../images/species_blue_tongued_skink_illustration.jpg",
+        degu: "../../images/species_degu_illustration.jpg",
+        "fancy rat": "../../images/species_fancy_rat_illustration.jpg",
+      };
+
+      const resolveImg = (sp, petName) => {
+        try {
+          const photos = JSON.parse(localStorage.getItem("petkind_pet_photos") || "{}");
+          if (petName && photos[petName.toLowerCase()]) return photos[petName.toLowerCase()];
+        } catch {}
+        const clean = (sp || "").replace(/_/g, " ").toLowerCase().trim();
+        if (imgMap[clean]) return imgMap[clean];
+        for (const [k, v] of Object.entries(imgMap)) {
+          if (clean.includes(k) || k.includes(clean)) return v;
+        }
+        return "../../images/petkind_logo.jpg";
+      };
+
+      const detailPage = document.getElementById("desktopPetDetailPage");
+      const libraryMain = document.getElementById("desktopCareLibraryMain");
+      const backBtn = document.getElementById("desktopBackToLibraryBtn");
+      const allRecords = new Map();
+
+      const openPetDetail = (key) => {
+        const rec = allRecords.get(key) || Array.from(allRecords.values()).find((r) => r.speciesKey === key || r.name?.toLowerCase() === key?.toLowerCase());
+        if (!rec || !detailPage || !libraryMain) return;
+        document.getElementById("desktopDetailHeroImg").src = rec.img;
+        document.getElementById("desktopDetailHeroImg").alt = `${rec.title} illustration`;
+        document.getElementById("desktopDetailTitle").textContent = rec.title;
+        document.getElementById("desktopDetailTopic").textContent = rec.topic || "Complete Care & Husbandry Guide";
+        document.getElementById("desktopDetailCategoryBadge").textContent = rec.isCustom ? "Custom Pet" : (rec.category || "Care Profile");
+        const sBadge = document.getElementById("desktopDetailSafetyBadge");
+        if (sBadge) {
+          sBadge.textContent = (rec.safety || "verified").toUpperCase();
+          sBadge.className = rec.safety === "toxic"
+            ? "rounded-full bg-light-error text-light-on-error px-3 py-1 font-label text-label-sm"
+            : rec.safety === "caution"
+            ? "rounded-full bg-warning text-on-warning px-3 py-1 font-label text-label-sm"
+            : "rounded-full bg-success text-on-success px-3 py-1 font-label text-label-sm";
+        }
+        const customBox = document.getElementById("desktopDetailCustomBox");
+        if (customBox) {
+          if (rec.isCustom || rec.customHabitat || rec.customDiet) {
+            customBox.hidden = false;
+            document.getElementById("desktopDetailCustomHabitat").textContent = rec.customHabitat ? `Habitat & Feeding: ${rec.customHabitat}` : "";
+            document.getElementById("desktopDetailCustomDiet").textContent = rec.customDiet ? `Custom Notes: ${rec.customDiet}` : "";
+          } else {
+            customBox.hidden = true;
+          }
+        }
+        document.getElementById("desktopDetailFullSummary").textContent = rec.summary || rec.customDiet || "Custom animal profile synced with SparkyAI.";
+        const ptsEl = document.getElementById("desktopDetailKeyPoints");
+        if (ptsEl) {
+          const sentences = (rec.summary || "").split(/(?<=[.!?])\s+/).filter((s) => s.trim().length > 4);
+          ptsEl.innerHTML = sentences.map((s) => `<div class="rounded-lg bg-light-surface-container-low p-3 font-body text-body-md text-light-on-surface">${s}</div>`).join("");
+        }
+        document.getElementById("desktopDetailSourceCredit").textContent = rec.source || "ARAV / AAV / AEMV / WSAVA / ASPCA 2025";
+        libraryMain.hidden = true;
+        detailPage.hidden = false;
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      };
+
+      backBtn?.addEventListener("click", () => {
+        if (detailPage && libraryMain) {
+          detailPage.hidden = true;
+          libraryMain.hidden = false;
+          try { window.history.replaceState({}, "", window.location.pathname); } catch {}
+        }
+      });
+
+      grid?.querySelectorAll(".desktop-guide-card").forEach((card) => {
+        const title = card.querySelector("h3")?.textContent?.trim() || "";
+        const spKey = title.toLowerCase();
+        const img = card.querySelector("img")?.getAttribute("src") || resolveImg(spKey);
+        const summary = card.querySelector("div p")?.textContent?.trim() || "";
+        const source = card.querySelector("div span")?.textContent?.replace(/^Credited:\s*/i, "").trim() || "ARAV / AEMV";
+        allRecords.set(spKey, { speciesKey: spKey, title, topic: `${title} Husbandry & Nutrition`, img, summary, source, safety: "safe", category: card.getAttribute("data-category") });
+        const bodyDiv = card.querySelector("div.mt-3");
+        if (bodyDiv && !bodyDiv.querySelector(".open-detail-btn")) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "open-detail-btn mt-1 self-start rounded-full bg-light-primary-container text-light-on-primary-container px-3.5 py-1 font-label text-label-sm";
+          btn.textContent = "Open Full Care Page →";
+          btn.addEventListener("click", () => openPetDetail(spKey));
+          bodyDiv.appendChild(btn);
+        }
+      });
+
+      Promise.all([
+        fetch("https://ocbwsdhpccpeovhpnqus.supabase.co/functions/v1/pet-records", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "list-guides" }),
+        }).then((r) => r.json()).catch(() => ({ ok: false })),
+        fetch("https://ocbwsdhpccpeovhpnqus.supabase.co/functions/v1/pet-records", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "list-pets" }),
+        }).then((r) => r.json()).catch(() => ({ ok: false })),
+      ]).then(([guideData, petData]) => {
+        if (!grid) return;
+        const shown = new Set(["axolotl__safe", "axolotl__caution", "cockatiel__caution", "leopard gecko__safe", "sugar glider__caution"]);
+
+        if (guideData.ok && Array.isArray(guideData.guides)) {
+          guideData.guides.forEach((g) => {
             const sp = (g.species || "").replace(/_/g, " ").toLowerCase();
-            if (!sp || shown.has(sp)) return;
-            shown.add(sp);
+            if (!sp) return;
+            const imgSrc = resolveImg(sp);
+            const recKey = `${sp}__${g.safety_level || "guide"}`;
+            const displayTitle = g.safety_level === "toxic" && (sp === "dog" || sp === "cat") ? `${sp} (Toxin Alerts)` : sp;
+            allRecords.set(recKey, {
+              speciesKey: sp,
+              title: displayTitle,
+              topic: g.topic,
+              img: imgSrc,
+              summary: g.summary,
+              source: g.source_credit || "ARAV / AEMV",
+              safety: g.safety_level || "safe",
+              category: categoryOf(sp),
+            });
+            if (!allRecords.has(sp)) allRecords.set(sp, allRecords.get(recKey));
+
+            if (shown.has(recKey)) {
+              const existing = Array.from(grid.querySelectorAll(".desktop-guide-card")).find((c) => c.querySelector("h3")?.textContent?.trim().toLowerCase() === sp);
+              if (existing) {
+                const p = existing.querySelector("div p");
+                if (p) p.textContent = g.summary;
+                const s = existing.querySelector("div span");
+                if (s) s.textContent = `Credited: ${g.source_credit || "ARAV / AEMV"}`;
+              }
+              return;
+            }
+            shown.add(recKey);
             const card = document.createElement("details");
-            const imgSrc = imgMap[sp] || "../../images/petkind_logo.jpg";
             const shortHighlight = (g.summary || "").split(".")[0];
             card.className = "desktop-guide-card group rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-4 shadow-sm";
             card.setAttribute("data-category", categoryOf(sp));
             card.innerHTML = `
               <summary class="flex items-center gap-3.5 cursor-pointer list-none">
-                <img src="${imgSrc}" alt="${sp} illustration" class="w-14 h-14 rounded-lg object-cover shrink-0" />
+                <img src="${imgSrc}" alt="${displayTitle} illustration" class="w-14 h-14 rounded-lg object-cover shrink-0" />
                 <div class="flex-1 min-w-0">
                   <div class="flex items-center justify-between gap-2">
-                    <h3 class="font-title text-title-md text-light-on-surface capitalize">${sp}</h3>
+                    <h3 class="font-title text-title-md text-light-on-surface capitalize">${displayTitle}</h3>
                     <span class="rounded-full bg-light-surface-container text-light-on-surface-variant px-2.5 py-0.5 font-label text-label-sm shrink-0">${g.safety_level || "guide"}</span>
                   </div>
                   <p class="font-body text-body-md text-light-on-surface-variant truncate">${shortHighlight}</p>
@@ -517,13 +682,68 @@
               <div class="mt-3 pt-3 border-t border-light-outline-variant flex flex-col gap-1.5">
                 <p class="font-body text-body-md text-light-on-surface-variant text-pretty">${g.summary}</p>
                 <span class="font-label text-label-sm text-light-on-surface-variant">Credited: ${g.source_credit || "ARAV / AEMV"}</span>
+                <button type="button" class="open-detail-btn mt-1 self-start rounded-full bg-light-primary-container text-light-on-primary-container px-3.5 py-1 font-label text-label-sm">Open Full Care Page &rarr;</button>
               </div>
             `;
+            card.querySelector(".open-detail-btn")?.addEventListener("click", () => openPetDetail(recKey));
             grid.appendChild(card);
           });
-          renderVisibility();
-        })
-        .catch((err) => window.Sentry && window.Sentry.captureException(err));
+        }
+
+        if (petData.ok && Array.isArray(petData.pets)) {
+          petData.pets.forEach((p) => {
+            const sp = (p.breed_or_morph || p.species || "Custom Pet").replace(/_/g, " ");
+            const spKey = sp.toLowerCase();
+            const matchedGuide = allRecords.get(spKey);
+            const imgSrc = resolveImg(spKey, p.name);
+            const petRecKey = `pet_${p.id}`;
+            allRecords.set(petRecKey, {
+              speciesKey: spKey,
+              name: p.name,
+              title: `${p.name} (${sp})`,
+              topic: matchedGuide?.topic || `${sp} Custom Care Profile`,
+              img: imgSrc,
+              summary: matchedGuide?.summary || p.diet_notes || "Custom exotic pet profile indexed in SparkyAI.",
+              source: matchedGuide?.source || "ARAV / AAV / AEMV + User Profile",
+              safety: matchedGuide?.safety || "safe",
+              category: categoryOf(spKey),
+              isCustom: true,
+              customHabitat: p.habitat_notes,
+              customDiet: p.diet_notes,
+            });
+            const card = document.createElement("details");
+            card.className = "desktop-guide-card group rounded-xl bg-light-surface-container-lowest border border-light-primary/40 p-4 shadow-sm";
+            card.setAttribute("data-category", categoryOf(spKey));
+            card.innerHTML = `
+              <summary class="flex items-center gap-3.5 cursor-pointer list-none">
+                <img src="${imgSrc}" alt="${p.name} illustration" class="w-14 h-14 rounded-lg object-cover shrink-0" />
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center justify-between gap-2">
+                    <h3 class="font-title text-title-md text-light-on-surface capitalize">${p.name} · ${sp}</h3>
+                    <span class="rounded-full bg-light-primary-container text-light-on-primary-container px-2.5 py-0.5 font-label text-label-sm shrink-0">My Pet</span>
+                  </div>
+                  <p class="font-body text-body-md text-light-on-surface-variant truncate">${p.habitat_notes || p.diet_notes || "Custom saved profile"}</p>
+                </div>
+                <span class="material-symbols-outlined text-light-on-surface-variant text-title-md shrink-0 transition-transform group-open:rotate-180" aria-hidden="true">expand_more</span>
+              </summary>
+              <div class="mt-3 pt-3 border-t border-light-outline-variant flex flex-col gap-1.5">
+                <p class="font-body text-body-md text-light-on-surface-variant text-pretty">${matchedGuide?.summary || p.diet_notes || ""}</p>
+                <span class="font-label text-label-sm text-light-on-surface-variant">Credited: ${matchedGuide?.source || "ARAV / AEMV + Custom Profile"}</span>
+                <button type="button" class="open-detail-btn mt-1 self-start rounded-full bg-light-primary text-light-on-primary px-3.5 py-1 font-label text-label-sm">Open Dedicated Care Page &rarr;</button>
+              </div>
+            `;
+            card.querySelector(".open-detail-btn")?.addEventListener("click", () => openPetDetail(petRecKey));
+            grid.prepend(card);
+          });
+        }
+
+        renderVisibility();
+        const urlPet = new URLSearchParams(window.location.search).get("pet");
+        if (urlPet) {
+          const norm = decodeURIComponent(urlPet).replace(/_/g, " ").toLowerCase();
+          openPetDetail(norm);
+        }
+      }).catch((err) => window.Sentry && window.Sentry.captureException(err));
 
       const weightInput = document.getElementById("desktopCareWeightInput");
       const portionResult = document.getElementById("desktopCarePortionResult");
