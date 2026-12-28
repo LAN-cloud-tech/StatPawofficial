@@ -275,6 +275,10 @@
 
       sendBtn.addEventListener("click", () => sendMessage());
       input.addEventListener("keydown", (e) => { if (e.key === "Enter") sendMessage(); });
+      try {
+        const q = new URLSearchParams(window.location.search).get("q");
+        if (q && q.trim()) sendMessage(q.trim());
+      } catch {}
     })();
   </script>
 </body>
