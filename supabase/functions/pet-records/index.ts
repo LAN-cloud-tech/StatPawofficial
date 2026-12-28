@@ -241,6 +241,67 @@ Deno.serve(async (req) => {
       );
     }
 
+    if (action === "log-weight") {
+      const userId = String(body.userId ?? "demo-user").trim() || "demo-user";
+      const petName = String(body.petName ?? "Primary Pet").trim() || "Primary Pet";
+      const weightLbs = Number(body.weightLbs);
+      const bcs = String(body.bcs ?? "4-5/9 (Ideal)").trim();
+      const rerKcal = Number.isFinite(Number(body.rerKcal))
+        ? Math.round(Number(body.rerKcal))
+        : Math.round(70 * Math.pow(weightLbs / 2.20462, 0.75));
+
+      if (!Number.isFinite(weightLbs) || weightLbs <= 0) {
+        return new Response(JSON.stringify({ error: "Valid weightLbs > 0 is required" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const { data: log, error } = await supabase
+        .from("pet_weight_logs")
+        .insert({
+          user_id: userId,
+          pet_name: petName,
+          weight_lbs: weightLbs,
+          bcs,
+          rer_kcal: rerKcal,
+        })
+        .select("*")
+        .single();
+      if (error) throw error;
+
+      // Best-effort sync to pets.weight_lbs if matching pet exists
+      await supabase
+        .from("pets")
+        .update({ weight_lbs: weightLbs })
+        .ilike("name", petName);
+
+      await supabase.from("agent_audit_logs").insert({
+        agent_name: "pet-records",
+        status: "ok",
+        summary: `Logged weight ${weightLbs} lbs (${bcs}, ~${rerKcal} kcal RER) for ${petName}.`,
+      });
+
+      return new Response(JSON.stringify({ ok: true, log }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "list-weights") {
+      const userId = body.userId ? String(body.userId).trim() : null;
+      let query = supabase
+        .from("pet_weight_logs")
+        .select("*")
+        .order("logged_at", { ascending: false })
+        .limit(20);
+      if (userId) query = query.eq("user_id", userId);
+      const { data: logs, error } = await query;
+      if (error) throw error;
+      return new Response(JSON.stringify({ ok: true, logs: logs ?? [] }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     return new Response(JSON.stringify({ error: "Unsupported action" }), {
       status: 400,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
