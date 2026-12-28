@@ -98,17 +98,26 @@
 
     <!-- Fixed Bottom Prompt Bar -->
     <div class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-light-surface-container-lowest border-t border-light-outline-variant p-3 flex items-center gap-2 z-20">
+      <input id="sparky-photo-input" type="file" accept="image/*" class="hidden" />
+      <button
+        id="sparky-photo-btn"
+        type="button"
+        aria-label="Scan plant, food label, or pet photo"
+        class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant text-light-on-surface-variant shrink-0"
+      >
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">photo_camera</span>
+      </button>
       <input
         id="sparky-input"
         type="text"
-        placeholder="Ask Sparky about any pet, diet, or symptom..."
-        class="flex-1 rounded-full bg-light-surface border border-light-outline-variant px-4 py-2.5 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary"
+        placeholder="Ask Sparky or scan a label/plant..."
+        class="flex-1 min-w-0 rounded-full bg-light-surface border border-light-outline-variant px-4 py-2.5 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary"
       >
       <button
         id="sparky-send"
         type="button"
         aria-label="Send message to SparkyAI"
-        class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-primary-container hover:bg-light-primary text-light-on-primary-container transition-colors duration-state-change ease-state-change"
+        class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-primary-container hover:bg-light-primary text-light-on-primary-container shrink-0 transition-colors duration-state-change ease-state-change"
       >
         <span class="material-symbols-outlined text-title-lg" aria-hidden="true">send</span>
       </button>
@@ -172,18 +181,22 @@
         return div;
       }
 
-      async function sendMessage(rawText) {
+      async function sendMessage(rawText, imgData) {
         const text = (rawText ?? input.value).trim();
-        if (!text) return;
+        if (!text && !imgData) return;
         input.value = "";
         sendBtn.disabled = true;
-        appendUserBubble(text);
+        appendUserBubble(imgData ? `📷 [Photo attached] ${text || "Scan this label/plant for pet safety"}` : text);
         const loading = appendSparkyBubble("Checking WSAVA, ASPCA 2025 & ARAV guides...", "Sparky · Thinking", false);
         try {
           const res = await fetch(ENDPOINT, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ message: text, petContext: PET_CTX }),
+            body: JSON.stringify({
+              message: text || "Inspect this photo for pet safety, toxic ingredients, or husbandry issues.",
+              petContext: PET_CTX,
+              ...(imgData ? { imageBase64: imgData.b64, imageMimeType: imgData.mime } : {}),
+            }),
           });
           const data = await res.json();
           loading.remove();
@@ -198,6 +211,22 @@
           sendBtn.disabled = false;
         }
       }
+
+      const photoBtn = document.getElementById("sparky-photo-btn");
+      const photoInput = document.getElementById("sparky-photo-input");
+      photoBtn?.addEventListener("click", () => photoInput?.click());
+      photoInput?.addEventListener("change", () => {
+        const file = photoInput.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const res = String(reader.result || "");
+          const b64 = res.split(",")[1];
+          if (b64) sendMessage(input.value.trim(), { b64, mime: file.type || "image/jpeg" });
+        };
+        reader.readAsDataURL(file);
+        photoInput.value = "";
+      });
 
       sendBtn.addEventListener("click", () => sendMessage());
       input.addEventListener("keydown", (e) => { if (e.key === "Enter") sendMessage(); });
