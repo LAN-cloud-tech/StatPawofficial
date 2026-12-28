@@ -1,0 +1,15 @@
+{
+  "name": "PetKind — Veterinary-Grounded Pet Care",
+  "short_name": "PetKind",
+  "start_url": "/screens/home-mobile/Home.html",
+  "display": "standalone",
+  "background_color": "#FDFBF8",
+  "theme_color": "#A83B18",
+  "icons": [
+    {
+      "src": "/images/petkind_logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}
