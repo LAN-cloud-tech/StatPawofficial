@@ -514,7 +514,7 @@
           const photos = JSON.parse(localStorage.getItem("petkind_pet_photos") || "{}");
           if (petName && photos[petName.toLowerCase()]) return photos[petName.toLowerCase()];
         } catch {}
-        const clean = (sp || "").replace(/_/g, " ").toLowerCase().trim();
+        const clean = (sp || "").replace(/[_-]/g, " ").toLowerCase().trim();
         if (imgMap[clean]) return imgMap[clean];
         for (const [k, v] of Object.entries(imgMap)) {
           if (clean.includes(k) || k.includes(clean)) return v;
@@ -528,7 +528,8 @@
       const allRecords = new Map();
 
       const openPetDetail = (key) => {
-        const rec = allRecords.get(key) || Array.from(allRecords.values()).find((r) => r.speciesKey === key || r.name?.toLowerCase() === key?.toLowerCase());
+        const normKey = (key || "").replace(/[_-]/g, " ").toLowerCase().trim();
+        const rec = allRecords.get(key) || allRecords.get(normKey) || Array.from(allRecords.values()).find((r) => r.speciesKey === normKey || r.name?.toLowerCase() === normKey);
         if (!rec || !detailPage || !libraryMain) return;
         document.getElementById("detailHeroImg").src = rec.img;
         document.getElementById("detailHeroImg").alt = `${rec.title} illustration`;
@@ -579,10 +580,10 @@
         const title = card.querySelector("h3")?.textContent?.trim() || "";
         const spKey = title.toLowerCase();
         const img = card.querySelector("img")?.getAttribute("src") || resolveImg(spKey);
-        const summary = card.querySelector("div p")?.textContent?.trim() || "";
-        const source = card.querySelector("div span")?.textContent?.replace(/^Source:\s*/i, "").trim() || "ARAV / AEMV";
+        const summary = card.querySelector(".mt-2\\.5 p")?.textContent?.trim() || "";
+        const source = card.querySelector(".mt-2\\.5 span")?.textContent?.replace(/^Source:\s*/i, "").trim() || "ARAV / AEMV";
         allRecords.set(spKey, { speciesKey: spKey, title, topic: `${title} Husbandry & Nutrition`, img, summary, source, safety: "safe", category: card.getAttribute("data-category") });
-        const bodyDiv = card.querySelector("div.mt-2\\.5");
+        const bodyDiv = card.querySelector(".mt-2\\.5");
         if (bodyDiv && !bodyDiv.querySelector(".open-detail-btn")) {
           const btn = document.createElement("button");
           btn.type = "button";
@@ -610,7 +611,7 @@
 
         if (guideData.ok && Array.isArray(guideData.guides)) {
           guideData.guides.forEach((g) => {
-            const sp = (g.species || "").replace(/_/g, " ").toLowerCase();
+            const sp = (g.species || "").replace(/[_-]/g, " ").toLowerCase().trim();
             if (!sp) return;
             const imgSrc = resolveImg(sp);
             const recKey = `${sp}__${g.safety_level || "guide"}`;
@@ -631,10 +632,11 @@
               // Update featured card with latest full summary from Supabase
               const existing = Array.from(container.querySelectorAll(".guide-card")).find((c) => c.querySelector("h3")?.textContent?.trim().toLowerCase() === sp);
               if (existing) {
-                const p = existing.querySelector("div p");
+                const p = existing.querySelector(".mt-2\\.5 p");
                 if (p) p.textContent = g.summary;
-                const s = existing.querySelector("div span");
+                const s = existing.querySelector(".mt-2\\.5 span");
                 if (s) s.textContent = `Source: ${g.source_credit || "ARAV / AEMV"}`;
+                allRecords.set(sp, { ...allRecords.get(recKey) });
               }
               return;
             }
@@ -668,7 +670,7 @@
 
         if (petData.ok && Array.isArray(petData.pets)) {
           petData.pets.forEach((p) => {
-            const sp = (p.breed_or_morph || p.species || "Custom Pet").replace(/_/g, " ");
+            const sp = (p.breed_or_morph || p.species || "Custom Pet").replace(/[_-]/g, " ").trim();
             const spKey = sp.toLowerCase();
             const matchedGuide = allRecords.get(spKey);
             const imgSrc = resolveImg(spKey, p.name);
