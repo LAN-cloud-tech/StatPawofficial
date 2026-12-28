@@ -60,18 +60,57 @@ Deno.serve(async (req) => {
   const lower = userText.toLowerCase();
   const escalated = RED_FLAG_TERMS.some((term) => lower.includes(term));
 
-  const [{ data: chunks }, { data: guides }] = await Promise.all([
-    supabase.from("sparky_knowledge_chunks").select("content, source_label").limit(60),
-    supabase.from("nutrition_guides").select("species, topic, safety_level, summary, source_credit").limit(60),
+  const geminiKey = Deno.env.get("GEMINI_API_KEY");
+  let vectorChunks: Array<{ content: string; source_label: string; similarity?: number }> | null = null;
+
+  if (geminiKey) {
+    try {
+      const embRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent?key=${geminiKey}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: AbortSignal.timeout(3000),
+          body: JSON.stringify({
+            model: "models/gemini-embedding-001",
+            content: { parts: [{ text: `${userText} ${petContext ?? ""}`.trim() }] },
+            outputDimensionality: 1536,
+          }),
+        }
+      );
+      if (embRes.ok) {
+        const embJson = await embRes.json();
+        const vec = embJson?.embedding?.values;
+        if (Array.isArray(vec) && vec.length === 1536) {
+          const { data: rpcRows } = await supabase.rpc("match_sparky_chunks", {
+            query_embedding: vec,
+            match_count: imageBase64 ? 4 : 8,
+          });
+          if (Array.isArray(rpcRows) && rpcRows.length > 0) {
+            vectorChunks = rpcRows;
+          }
+        }
+      }
+    } catch {
+      // Fall back to standard query below
+    }
+  }
+
+  const [chunksRes, { data: guides }] = await Promise.all([
+    vectorChunks
+      ? Promise.resolve({ data: vectorChunks })
+      : supabase.from("sparky_knowledge_chunks").select("content, source_label").limit(15),
+    supabase.from("nutrition_guides").select("species, topic, safety_level, summary, source_credit").limit(20),
   ]);
+  const chunks = chunksRes.data;
 
   const ragContext = [
-    ...(chunks ?? []).slice(0, imageBase64 ? 10 : 60).map((c) => `[${c.source_label}] ${c.content}`),
-    ...(guides ?? []).slice(0, imageBase64 ? 15 : 60).map((g) => `[${g.source_credit} · ${g.species} · ${g.safety_level}] ${g.topic}: ${g.summary}`),
+    ...(chunks ?? []).slice(0, imageBase64 ? 4 : 8).map((c) => `[${c.source_label}] ${c.content}`),
+    ...(guides ?? []).slice(0, imageBase64 ? 6 : 12).map((g) => `[${g.source_credit} · ${g.species} · ${g.safety_level}] ${g.topic}: ${g.summary}`),
   ].join("\n");
 
-  const geminiKey = Deno.env.get("GEMINI_API_KEY");
   let replyText = "";
+  const modelErrors: string[] = [];
 
   if (geminiKey) {
     const prompt = [
@@ -112,10 +151,22 @@ Deno.serve(async (req) => {
           const gemJson = await gemRes.json();
           replyText = gemJson?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
           if (replyText) break;
+          modelErrors.push(`${model}:empty_response`);
+        } else {
+          const errBody = await gemRes.text().catch(() => "");
+          modelErrors.push(`${model}:HTTP_${gemRes.status}:${errBody.slice(0, 120)}`);
         }
-      } catch {
-        // Timeout or transient network error; try next model or grounded fallback
+      } catch (err) {
+        modelErrors.push(`${model}:${err instanceof Error ? err.message : "timeout"}`);
       }
+    }
+
+    if (!replyText && modelErrors.length > 0) {
+      await supabase.from("agent_audit_logs").insert({
+        agent_name: "sparky-chat-vision-error",
+        status: "error",
+        summary: `Gemini fallback triggered (image=${Boolean(imageBase64)}): ${modelErrors.join(" | ").slice(0, 350)}`,
+      });
     }
   }
 
