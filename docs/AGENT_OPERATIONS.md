@@ -9,7 +9,7 @@ This runbook defines PetKind's **approval-gated autonomous brain**, **10 special
 | Connection | Status | Role for You & PetKind |
 | :--- | :--- | :--- |
 | **Supabase (Postgres + `pgvector` + Edge Functions)** | **Live** | Stores all 6 tables (`pets`, `vet_reminders`, `nutrition_guides`, `sparky_knowledge_chunks`, `user_entitlements`, `agent_audit_logs`) with Row-Level Security and runs all 7 TypeScript Edge Functions. |
-| **Google AI Studio (`gemini-embedding-001` & `gemini-2.5-flash-lite`)** | **Live** | Powers Sparky's `1536`-dimension RAG vector search and live veterinary-grounded chat replies with deterministic ER escalation. |
+| **Google AI Studio (`gemini-embedding-001` & `gemini-3-flash-preview`)** | **Live** | Powers Sparky's `1536`-dimension RAG vector search and live veterinary-grounded chat & Vision replies with deterministic ER escalation. |
 | **Stripe (`stripe-entitlements`)** | **Live** | Creates `$5` one-time PetKind Plus checkouts and unlocks `user_entitlements` automatically on `checkout.session.completed` (with anonymous UUID auto-provisioning). |
 | **OneSignal (`Pet Kind App`)** | **Live** | Sends push notifications from Agent 5 when AAHA/AVMA vaccines or medications are due within 7 days. |
 | **OpenStreetMap Overpass + Nominatim (`vet-clinic-finder`)** | **Live** | Free, zero-key live lookup of nearby veterinary clinics and 24/7 hospitals for Agent 6 and Emergency Triage (with 5-min client cache). |
