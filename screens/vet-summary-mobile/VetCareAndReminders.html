@@ -82,7 +82,7 @@
       <section aria-labelledby="med-reminders-heading" class="flex flex-col gap-2.5">
         <div class="flex items-center justify-between gap-2">
           <h2 id="med-reminders-heading" class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Meds &amp; Vaccines</h2>
-          <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">AVMA Schedule</span>
+          <button id="filterPetRemindersBtn" type="button" class="rounded-full bg-light-surface-container-low border border-light-outline-variant px-3 py-1 font-label text-label-sm text-light-on-surface-variant">All Pets</button>
         </div>
 
         <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
@@ -351,6 +351,23 @@
             if (defaultBtn) defaultBtn.click();
           })
           .catch(() => {});
+      }
+      const filterBtn = document.getElementById("filterPetRemindersBtn");
+      let filterActiveOnly = false;
+      if (filterBtn && list) {
+        filterBtn.addEventListener("click", () => {
+          filterActiveOnly = !filterActiveOnly;
+          let activeName = "";
+          try { activeName = (JSON.parse(localStorage.getItem("petkind_active_pet") || "null")?.name || "").toLowerCase(); } catch {}
+          filterBtn.textContent = filterActiveOnly && activeName ? `${activeName} only` : "All Pets";
+          filterBtn.className = filterActiveOnly
+            ? "rounded-full bg-light-primary-container text-light-on-primary-container px-3 py-1 font-label text-label-sm capitalize"
+            : "rounded-full bg-light-surface-container-low border border-light-outline-variant px-3 py-1 font-label text-label-sm text-light-on-surface-variant";
+          list.querySelectorAll("label").forEach((row) => {
+            if (!filterActiveOnly || !activeName) { row.hidden = false; return; }
+            row.hidden = !row.textContent.toLowerCase().includes(activeName);
+          });
+        });
       }
     })();
   </script>
