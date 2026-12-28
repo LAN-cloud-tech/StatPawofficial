@@ -52,11 +52,19 @@ Deno.serve(async (req) => {
     }
   }
 
+  const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const validUserId = pet.user_id && uuidRe.test(String(pet.user_id)) ? String(pet.user_id) : null;
+  let validPetId: string | null = null;
+  if (pet.id && uuidRe.test(String(pet.id))) {
+    const { data: existingPet } = await supabase.from("pets").select("id").eq("id", pet.id).maybeSingle();
+    if (existingPet?.id) validPetId = existingPet.id;
+  }
+
   const { error } = await supabase.from("sparky_knowledge_chunks").upsert({
-    user_id: pet.user_id,
-    pet_id: pet.id,
+    user_id: validUserId,
+    pet_id: validPetId,
     content: summaryText,
-    source_label: `Pet Profile: ${pet.name}`,
+    source_label: `Pet Profile: ${pet.name ?? "Custom"}`,
     ...(embedding ? { embedding } : {}),
     updated_at: new Date().toISOString(),
   });
