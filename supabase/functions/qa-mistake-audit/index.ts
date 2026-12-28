@@ -18,6 +18,12 @@ const TOXIC_KEYWORDS = [
   "sago palm",
   "ibuprofen",
   "acetaminophen",
+  "poinsettia",
+  "mistletoe",
+  "holly",
+  "amaryllis",
+  "antifreeze",
+  "ethylene glycol",
 ];
 
 Deno.serve(async () => {
