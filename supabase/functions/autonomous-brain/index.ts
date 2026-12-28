@@ -203,13 +203,17 @@ Deno.serve(async (req) => {
 
   // Auto-seed verified, cited starter guides for all illustrated exotic species & popular breeds
   const starterExotics = [
-    { species: "ferret", topic: "Ferret Obligate Carnivore Diet", safety_level: "caution", summary: "High-protein/high-fat meat-based diet; avoid all fruit, vegetables, and sugar (insulinoma risk).", source_credit: "AEMV Exotic Mammal Care" },
-    { species: "hedgehog", topic: "Hedgehog Thermal & Insectivore Care", safety_level: "caution", summary: "Maintain 72-80F ambient warmth to prevent hibernation attempts; feed insectivore kibble + gut-loaded insects.", source_credit: "AEMV / ARAV Guidelines" },
-    { species: "chinchilla", topic: "Chinchilla Hay, Dust Bath & Temp", safety_level: "caution", summary: "Keep ambient temp 60-70F (heatstroke >75F). 80% timothy hay + dust baths 2-3x/week; never bathe in water.", source_credit: "AEMV Exotic Mammal Care" },
-    { species: "guinea_pig", topic: "Guinea Pig Vitamin C & Timothy Hay", safety_level: "safe", summary: "Cannot synthesize Vitamin C (needs 10-30 mg/kg/day via bell pepper/pellets) + unlimited timothy hay; avoid iceberg lettuce & seeds.", source_credit: "AEMV / RSPCA Guinea Pig Welfare" },
-    { species: "tortoise", topic: "Tortoise & Turtle UVB, Basking & Fiber", safety_level: "caution", summary: "Provide UVB 10.0 + 85-95F basking spot. Tortoises need high-fiber weeds/greens; aquatic turtles need 75-80F dechlorinated water & hand-washing.", source_credit: "ARAV Reptile Guidelines" },
-    { species: "ball_python", topic: "Ball Python Thermal Gradient & Prey", safety_level: "safe", summary: "88-92F warm hide / 75-80F cool side with 50-60% humidity. Feed appropriately sized frozen-thawed rodents every 7-14 days.", source_credit: "ARAV Reptile Husbandry" },
-    { species: "betta_fish", topic: "Betta & Freshwater Nitrogen Cycle", safety_level: "caution", summary: "Keep in a cycled, filtered, heated (78-80F) 5+ gal tank with 0 ppm ammonia/nitrite, <20 ppm nitrate, and water conditioner on every change.", source_credit: "WAVMA Aquatic Vet Guidelines" },
+    { species: "rabbit", topic: "Rabbit Hay, Greens, Bowls, Temp & GI Stasis", safety_level: "safe", summary: "80-85% unlimited grass hay (Timothy/Orchard; alfalfa only <6-7 mo), 10-15% leafy greens (no iceberg lettuce), ~5% plain Timothy pellets (no muesli/seeds). Serve water in a heavy ceramic bowl. Keep 60-70F (heatstroke >80F) in a solid-floor 4x4 ft+ pen with paper litter (no wire floors, clumping litter, or cedar/pine). Annual RHDV2 vaccine & spay/neuter; never trance on back; support hindquarters. 12h+ with no poop or appetite = immediate GI stasis ER.", source_credit: "AEMV / House Rabbit Society" },
+    { species: "bearded_dragon", topic: "Thermal Gradient, UVB, Substrate & Calcium", safety_level: "safe", summary: "Maintain 95-105F basking zone, 75-80F cool side, and linear 10.0-12.0 UVB (replace every 6-12 mo). Adults eat 80% dark leafy greens / 20% gut-loaded insects dusted with calcium (+D3 as directed); use solid tile/slate or textured mat (avoid calci-sand) and never feed fireflies or avocado.", source_credit: "ARAV (Association of Reptile and Amphibian Veterinarians)" },
+    { species: "cockatiel", topic: "Cockatiel Pellet Diet, Sleep & Air Safety", safety_level: "caution", summary: "Feed 60-70% formulated pellets + dark leafy greens and sprouts (limit seeds <15% to prevent fatty liver disease) with 10-12h dark quiet sleep. Overheated PTFE/Teflon cookware, aerosol sprays, chocolate, and avocado (persin) are rapidly fatal.", source_credit: "AAV / ASPCA 2025" },
+    { species: "leopard_gecko", topic: "Belly Heat, Humid Hide & Substrate Safety", safety_level: "safe", summary: "Provide thermostat-regulated 88-92F warm hide, 70-75F cool side, and a humid moss hide for shedding. Feed gut-loaded insects dusted with calcium (+D3 if no UVB) & multivitamin; never use loose calci-sand or unregulated heat rocks.", source_credit: "ARAV (Association of Reptile and Amphibian Veterinarians)" },
+    { species: "ferret", topic: "Ferret Obligate Carnivore, Temp & Vaccines", safety_level: "caution", summary: "Strict obligate carnivore (35-40% meat protein, 20% fat): avoid all fruit, vegetables, and sugar (insulinoma risk). Keep 60-75F (heatstroke >80F) and maintain annual rabies & canine distemper vaccines (distemper is fatal).", source_credit: "AEMV Exotic Mammal Care" },
+    { species: "hedgehog", topic: "Hedgehog Thermal, Wheel & Insectivore Care", safety_level: "caution", summary: "Maintain 72-80F ambient warmth (<70F triggers fatal hibernation attempts). Use a solid-surface running wheel (never wire/mesh) and feed high-protein/low-fat insectivore kibble + gut-loaded insects.", source_credit: "AEMV / ARAV Guidelines" },
+    { species: "chinchilla", topic: "Chinchilla Hay, Dust Bath & Heatstroke Safety", safety_level: "caution", summary: "Keep cool & dry at 60-70F (heatstroke >75F; never bathe in water). Feed 80%+ timothy hay + plain pellets (zero fruit/nuts/sugar), provide volcanic-ash dust baths 2-3x/week and a 15-inch+ solid wheel.", source_credit: "AEMV Exotic Mammal Care" },
+    { species: "guinea_pig", topic: "Guinea Pig Vitamin C, Hay & Housing", safety_level: "safe", summary: "Cannot synthesize Vitamin C (needs 10-30 mg/kg/day via fresh bell pepper/pellets) + unlimited timothy hay; avoid iceberg lettuce & seeds. House in social pairs on solid-floor cages (never wire floors or exercise wheels/balls) at 65-75F.", source_credit: "AEMV / RSPCA Guinea Pig Welfare" },
+    { species: "tortoise", topic: "Tortoise & Turtle UVB, Humidity & Fiber", safety_level: "caution", summary: "Provide UVB 10.0 + 85-95F basking spot. Grassland tortoises need high-fiber weeds/greens and proper humidity to prevent shell pyramiding (zero fruit/dog food); aquatic turtles need 75-80F filtered dechlorinated water & hand-washing.", source_credit: "ARAV Reptile Guidelines" },
+    { species: "ball_python", topic: "Ball Python Thermal Gradient, Humidity & Prey", safety_level: "safe", summary: "Thermostat-regulated 88-92F warm hide / 75-80F cool side with 50-60% humidity (70% in shed); never use heat rocks. Feed appropriately sized frozen-thawed rodents every 7-14 days (avoid live prey bites).", source_credit: "ARAV Reptile Husbandry" },
+    { species: "betta_fish", topic: "Betta & Freshwater Nitrogen Cycle & Lid Safety", safety_level: "caution", summary: "Keep in a cycled, filtered, heated (78-80F) 5+ gal tank with a secure lid (jumpers), 0 ppm ammonia/nitrite, <20 ppm nitrate, water conditioner on every change, and soft silk/live plants (no sharp plastic that tears fins).", source_credit: "WAVMA Aquatic Vet Guidelines" },
     { species: "parrot", topic: "Parrot & Macaw Pellet Diet & Air Safety", safety_level: "caution", summary: "Feed 60-70% formulated pellets + fresh chop veggies with 10-12h dark sleep. Avocado, chocolate, caffeine & PTFE/Teflon fumes are fatal.", source_credit: "AAV / ASPCA 2025" },
     { species: "hermit_crab", topic: "Hermit Crab Shells, Bowls & Molting (Myth-Busted)", safety_level: "caution", summary: "Ditch bacteria-harboring sponges and toxic painted shells. Provide 2 deep dechlorinated bowls (fresh + marine salt), natural unpainted turban shells, 75-85F, 70-80% humidity, and 6+ in sand/coco-fiber; never dig up a molting crab.", source_credit: "LHCOS / Exotic Invertebrate Care" },
     { species: "tarantula", topic: "Tarantula Cross-Ventilation & Dish Safety (Myth-Busted)", safety_level: "caution", summary: "Skip water-dish sponges (harbor bacteria) and fine mesh lids (claw trap); use a shallow open dish and drilled cross-ventilation at 70-80F room temp without heat mats. Never feed or disturb during premolt/molt.", source_credit: "ARAV / Exotic Invertebrate Husbandry" },
@@ -227,11 +231,22 @@ Deno.serve(async (req) => {
     { species: "holiday_plants", topic: "Holiday Plants: Lilies, Mistletoe, Holly & Poinsettia", safety_level: "toxic", summary: "Lilies cause acute fatal kidney failure in cats; mistletoe, holly berries, and amaryllis cause GI/cardiac toxicity; poinsettia sap causes oral irritation.", source_credit: "ASPCA Animal Poison Control 2025" },
     { species: "antifreeze", topic: "Antifreeze (Ethylene Glycol) Emergency", safety_level: "toxic", summary: "Even a few drops of ethylene glycol antifreeze are rapidly fatal (acute renal failure) to dogs and cats; seek immediate ER care within 3-6 hours.", source_credit: "ASPCA Animal Poison Control 2025" },
   ];
-  const { data: existingGuideRows } = await supabase.from("nutrition_guides").select("species").in("species", starterExotics.map((g) => g.species));
+  const { data: existingGuideRows } = await supabase.from("nutrition_guides").select("id, species, topic, summary").in("species", starterExotics.map((g) => g.species));
   const haveGuideSpecies = new Set((existingGuideRows ?? []).map((r) => r.species.toLowerCase()));
   const missingExoticGuides = starterExotics.filter((g) => !haveGuideSpecies.has(g.species));
   if (missingExoticGuides.length > 0) {
     await supabase.from("nutrition_guides").insert(missingExoticGuides);
+  }
+  for (const row of existingGuideRows ?? []) {
+    const target = starterExotics.find((g) => g.species === row.species.toLowerCase());
+    if (target && (row.topic !== target.topic || row.summary !== target.summary)) {
+      await supabase.from("nutrition_guides").update({
+        topic: target.topic,
+        safety_level: target.safety_level,
+        summary: target.summary,
+        source_credit: target.source_credit,
+      }).eq("id", row.id);
+    }
   }
 
   // 2. Agent 2: Sparky RAG Self-Healing (Auto-backfill any null embeddings via Gemini)
