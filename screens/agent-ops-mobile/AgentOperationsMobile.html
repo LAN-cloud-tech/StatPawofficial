@@ -273,9 +273,21 @@
           const res = await fetch(BRAIN, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ trigger: "mobile_ops_load" }) });
           const data = await res.json();
           const pending = (data.actions || []).filter((a) => a.status === "pending_approval");
+          const agent10 = (data.actions || []).find((a) => a.actionType === "ui_fluidity_audit");
           list.innerHTML = "";
+          if (agent10) {
+            const telemetry = document.createElement("div");
+            telemetry.className = "rounded-lg bg-light-surface-container px-3 py-2 flex items-center justify-between gap-2 text-label-sm font-label text-light-on-surface-variant";
+            const slow = agent10.payload?.slowCount ?? 0;
+            const errs = agent10.payload?.errorCount ?? 0;
+            telemetry.innerHTML = `<span>Agent 10 Budget</span><span class="${errs > 0 ? "text-light-error" : "text-success"} tabular-nums">${slow} slow · ${errs} err</span>`;
+            list.appendChild(telemetry);
+          }
           if (pending.length === 0) {
-            list.innerHTML = '<span class="text-success font-label text-label-sm">All agent actions approved · 9/9 integrations connected.</span>';
+            const doneMsg = document.createElement("span");
+            doneMsg.className = "text-success font-label text-label-sm";
+            doneMsg.textContent = "All agent actions approved · persistent queue clear.";
+            list.appendChild(doneMsg);
           } else {
             pending.forEach((a) => {
               const row = document.createElement("div");
@@ -295,14 +307,14 @@
                 appBtn.disabled = true;
                 holdBtn.disabled = true;
                 appBtn.textContent = "Relaying...";
-                await fetch(BRAIN, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ approveAction: { actionType: a.actionType, title: a.title, ...(a.payload || {}) } }) });
+                await fetch(BRAIN, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ approveAction: { id: a.id, actionType: a.actionType, title: a.title, ...(a.payload || {}) } }) });
                 appBtn.textContent = "Relayed ✓";
                 holdBtn.remove();
               });
               holdBtn.addEventListener("click", async () => {
                 appBtn.disabled = true;
                 holdBtn.disabled = true;
-                await fetch(BRAIN, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rejectAction: { actionType: a.actionType, title: a.title } }) });
+                await fetch(BRAIN, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rejectAction: { id: a.id, actionType: a.actionType, title: a.title } }) });
                 holdBtn.textContent = "Held";
                 appBtn.remove();
               });
